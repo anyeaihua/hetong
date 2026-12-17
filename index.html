@@ -1,0 +1,2798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合同到账管理系统 - 登录保护版</title>
+<script>
+// 优先加载本地 XLSX 库，失败则回退到 CDN
+document.write('<script src="./xlsx.full.min.js" onerror="window.__xlsxLocalFail=true"><\/script>');
+</script>
+<script>
+(function(){
+  if (typeof XLSX === 'undefined') {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onerror = function(){
+      document.body.insertAdjacentHTML('afterbegin',
+        '<div style="background:#e74c3c;color:#fff;padding:10px;text-align:center;font-size:14px;">' +
+        'XLSX 库加载失败！请确保 xlsx.full.min.js 文件与本 HTML 文件在同一目录，或在有网络环境下打开。' +
+        '</div>');
+    };
+    document.head.appendChild(s);
+  }
+})();
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f4f6f9;
+    color: #333;
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    color: #fff;
+    padding: 18px 30px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  header h1 { font-size: 22px; font-weight: 600; }
+  header .sub { font-size: 13px; opacity: .85; margin-top: 4px; }
+  nav {
+    background: #fff;
+    display: flex;
+    border-bottom: 1px solid #e0e4ea;
+    padding: 0 20px;
+    overflow-x: auto;
+  }
+  nav button {
+    background: transparent;
+    border: none;
+    padding: 14px 22px;
+    font-size: 15px;
+    color: #555;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  nav button:hover { color: #2a5298; background: #f4f6f9; }
+  nav button.active { color: #1e3c72; border-bottom-color: #1e3c72; font-weight: 600; }
+  main { padding: 24px 30px; max-width: 1400px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 22px 26px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 17px;
+    color: #1e3c72;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #eef2f7;
+  }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .field label .req { color: #e74c3c; margin-left: 2px; }
+  input[type=text], input[type=number], input[type=date], input[type=password], select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #d0d4da;
+    border-radius: 5px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #2a5298;
+    box-shadow: 0 0 0 3px rgba(42,82,152,.12);
+  }
+  .btn {
+    background: #2a5298;
+    color: #fff;
+    border: none;
+    padding: 9px 20px;
+    border-radius: 5px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .2s;
+    font-family: inherit;
+  }
+  .btn:hover { background: #1e3c72; }
+  .btn:disabled { background: #aaa; cursor: not-allowed; }
+  .btn.green { background: #27ae60; }
+  .btn.green:hover { background: #1e8449; }
+  .btn.orange { background: #e67e22; }
+  .btn.orange:hover { background: #c0651a; }
+  .btn.red { background: #e74c3c; }
+  .btn.red:hover { background: #c0392b; }
+  .btn.gray { background: #7f8c8d; }
+  .btn.gray:hover { background: #6b7878; }
+  .btn.small { padding: 5px 12px; font-size: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 9px 10px;
+    text-align: left;
+    border: 1px solid #e0e4ea;
+  }
+  th {
+    background: #f0f3f8;
+    color: #1e3c72;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: #f8fafc; }
+  tbody tr:nth-child(even) { background: #fbfcfd; }
+  tbody tr:nth-child(even):hover { background: #f4f8fc; }
+  .table-wrap { overflow-x: auto; border-radius: 5px; border: 1px solid #e0e4ea; }
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+    font-size: 14px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .stat-box {
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+    border: 1px solid #e0e4ea;
+    border-radius: 6px;
+    padding: 14px 18px;
+  }
+  .stat-box .label { font-size: 12px; color: #777; margin-bottom: 4px; }
+  .stat-box .value { font-size: 20px; font-weight: 700; color: #1e3c72; }
+  .stat-box .value.green { color: #27ae60; }
+  .stat-box .value.red { color: #e74c3c; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.full { background: #d4edda; color: #155724; }
+  .tag.partial { background: #fff3cd; color: #856404; }
+  .tag.none { background: #f8d7da; color: #721c24; }
+  .tag.over { background: #d1ecf1; color: #0c5460; }
+  .modal-bg {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow: auto;
+    padding: 24px;
+  }
+  .modal h3 {
+    color: #1e3c72;
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+  .file-drop {
+    border: 2px dashed #b0b8c4;
+    border-radius: 8px;
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: #fafbfc;
+  }
+  .file-drop:hover, .file-drop.dragover {
+    border-color: #2a5298;
+    background: #f0f4fb;
+  }
+  .file-drop .icon { font-size: 36px; color: #b0b8c4; margin-bottom: 8px; }
+  .file-drop p { color: #666; font-size: 14px; }
+  .file-drop p.hint { font-size: 12px; color: #999; margin-top: 4px; }
+  .col-mapping { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin: 10px 0; }
+  .col-mapping .field { margin-bottom: 8px; }
+  .badge {
+    display: inline-block;
+    background: #2a5298;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    margin-left: 6px;
+  }
+  .badge.success { background: #27ae60; }
+  .badge.warn { background: #e67e22; }
+  .summary-detail { margin-bottom: 14px; }
+  .summary-detail .head {
+    font-weight: 600;
+    color: #1e3c72;
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    background: #f0f3f8;
+    border-radius: 4px;
+  }
+  .toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #1e3c72;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 5px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    z-index: 2000;
+    opacity: 0;
+    transition: opacity .3s;
+    max-width: 360px;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: #e74c3c; }
+  .toast.success { background: #27ae60; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hint-text { font-size: 12px; color: #888; margin-top: 6px; }
+  .inline-actions { display: flex; gap: 6px; }
+  details summary { cursor: pointer; padding: 6px; background: #f0f3f8; border-radius: 4px; font-size: 13px; margin-bottom: 8px; }
+  .checkbox-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .checkbox-row input[type=checkbox] { width: auto; }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e0e4ea;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    transition: width .3s;
+  }
+  .pay-col-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid #d0d4da;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    background: #fafbfc;
+  }
+  .pay-col-item:hover { border-color: #2a5298; background: #f0f4fb; }
+  .pay-col-item input { margin: 0; }
+  .pay-col-item.checked { background: #e8f0fe; border-color: #2a5298; }
+  td.editable {
+    cursor: text;
+    position: relative;
+  }
+  td.editable:hover {
+    background: #fff8e1 !important;
+    box-shadow: inset 0 0 0 2px #f0ad4e;
+  }
+  td.editable::after {
+    content: '✎';
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 10px;
+    color: #bbb;
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  td.editable:hover::after { opacity: 1; }
+  td.editable input, td.editable select {
+    width: 100%;
+    min-width: 60px;
+    padding: 3px 6px;
+    border: 1px solid #2a5298;
+    border-radius: 3px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(42,82,152,.15);
+  }
+  .year-query-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    background: #f0f7ff;
+    border-radius: 6px;
+    border: 1px solid #d0e3ff;
+  }
+  .year-query-bar label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e3c72;
+    margin-right: 4px;
+  }
+  .year-query-bar select {
+    width: auto;
+    min-width: 120px;
+    padding: 6px 10px;
+  }
+  .year-query-bar .btn { padding: 6px 14px; font-size: 13px; }
+  .year-query-bar .scope-tip { font-size: 12px; color: #555; }
+
+  /* ========== 登录界面样式 ========== */
+  #login-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+  }
+  #login-overlay.show {
+    display: flex;
+  }
+  .login-box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 36px 40px;
+    width: 90%;
+    max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    text-align: center;
+  }
+  .login-box h2 {
+    color: #1e3c72;
+    font-size: 22px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .login-box p.subtitle {
+    color: #888;
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  .login-box .field {
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .login-box .field label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .login-box input[type=password] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 15px;
+    border: 1px solid #d0d4da;
+    border-radius: 6px;
+    transition: border-color .2s;
+  }
+  .login-box input[type=password]:focus {
+    outline: none;
+    border-color: #2a5298;
+    box-shadow: 0 0 0 3px rgba(42,82,152,.12);
+  }
+  .login-box .btn-login {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    background: #2a5298;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .2s;
+    font-family: inherit;
+  }
+  .login-box .btn-login:hover { background: #1e3c72; }
+  .login-box .error-msg {
+    color: #e74c3c;
+    font-size: 13px;
+    margin-top: 12px;
+    min-height: 20px;
+  }
+  #main-app.hidden {
+    display: none;
+  }
+  #logout-btn {
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.5);
+    padding: 5px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-left: 16px;
+    transition: all .2s;
+    font-family: inherit;
+  }
+  #logout-btn:hover {
+    background: rgba(255,255,255,.15);
+    border-color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== 登录覆盖层 ========== -->
+<div id="login-overlay" class="show">
+  <div class="login-box">
+    <h2>🔐 合同到账管理系统</h2>
+    <p class="subtitle">请输入访问密码</p>
+    <div class="field">
+      <label>密码</label>
+      <input type="password" id="login-password" placeholder="请输入密码" autofocus>
+    </div>
+    <button class="btn-login" id="login-btn">登 录</button>
+    <div class="error-msg" id="login-error"></div>
+    <!-- 已隐藏默认密码提示 -->
+  </div>
+</div>
+
+<!-- ========== 主应用 ========== -->
+<div id="main-app" class="hidden">
+
+<header style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+  <div>
+    <h1>合同到账管理系统 <span style="font-size:13px; opacity:.85; font-weight:400;">· 登录保护版</span></h1>
+    <div class="sub">智能识别台账 · 多维度汇总 · 一键导出 · 数据本地保存</div>
+  </div>
+  <button id="logout-btn">退出登录</button>
+</header>
+
+<nav>
+  <button class="nav-btn active" data-panel="import">合同录入</button>
+  <button class="nav-btn" data-panel="payment">到账录入</button>
+  <button class="nav-btn" data-panel="invoice">开票录入</button>
+  <button class="nav-btn" data-panel="project-summary">项目汇总</button>
+  <button class="nav-btn" data-panel="year-summary">年度汇总</button>
+  <button class="nav-btn" data-panel="contracts">合同台账</button>
+  <button class="nav-btn" data-panel="export">数据导出</button>
+</nav>
+
+<main>
+
+<!-- ============ 导入台账 ============ -->
+<section class="panel active" id="panel-import">
+  <div class="card">
+    <h2>手动录入合同</h2>
+    <div class="row">
+      <div class="field" style="flex:1; min-width:120px;">
+        <label>合同年份<span class="req">*</span></label>
+        <input type="text" id="contract-year" placeholder="例如 2025">
+      </div>
+      <div class="field" style="flex:2; min-width:240px;">
+        <label>项目名称<span class="req">*</span></label>
+        <input type="text" id="contract-project" list="project-list-contract" placeholder="输入项目名称">
+        <datalist id="project-list-contract"></datalist>
+      </div>
+      <div class="field" style="flex:2; min-width:180px;">
+        <label>建设单位</label>
+        <input type="text" id="contract-builder" placeholder="输入建设单位">
+      </div>
+      <div class="field" style="flex:1; min-width:160px;">
+        <label>合同金额（元）<span class="req">*</span></label>
+        <input type="number" id="contract-amount" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div class="field" style="flex:0 0 auto; display:flex; align-items:flex-end;">
+        <button class="btn green" id="add-contract">保存合同</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>导入合同台账（Excel/CSV）</h2>
+    <div class="row">
+      <div class="field" style="flex:1; min-width:180px;">
+        <label>合同年份<span class="req">*</span></label>
+        <input type="text" id="import-year" placeholder="例如 2025">
+      </div>
+      <div class="field" style="flex:1; min-width:240px;">
+        <label>选择文件（Excel/CSV）</label>
+        <div class="file-drop" id="file-drop">
+          <div class="icon">+</div>
+          <p>点击或拖拽文件到此区域</p>
+          <p class="hint">支持 .xlsx / .xls / .csv 格式</p>
+          <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display:none;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="preview-card" style="display:none;">
+    <h2>智能识别预览
+      <span class="badge success" id="preview-count"></span>
+    </h2>
+    <p style="font-size:13px; color:#666; margin-bottom:12px;">
+      系统已自动识别列对应关系，您可以修改后确认导入。
+    </p>
+    <div class="col-mapping" id="col-mapping"></div>
+    <div class="field" style="max-width:300px; margin-top:10px;">
+      <label>合同金额单位</label>
+      <select id="amount-unit">
+        <option value="yuan">元（无需转换）</option>
+        <option value="wan">万元（导入时 ×10000 转为元）</option>
+      </select>
+    </div>
+    <h3 style="font-size:14px; color:#555; margin: 14px 0 8px;">到账信息列（可多选，单元格内含时间+金额）</h3>
+    <div id="payment-cols" style="display:flex; flex-wrap:wrap; gap:6px 16px; margin-bottom:10px;"></div>
+    <div class="field" style="max-width:300px; margin-top:6px;">
+      <label>到账金额单位</label>
+      <select id="pay-unit">
+        <option value="yuan">元（无需转换）</option>
+        <option value="wan">万元（导入时 ×10000 转为元）</option>
+      </select>
+    </div>
+    <h3 style="font-size:14px; color:#555; margin: 14px 0 8px;">开票信息列（可多选，单元格内含时间+金额）</h3>
+    <div id="invoice-cols" style="display:flex; flex-wrap:wrap; gap:6px 16px; margin-bottom:10px;"></div>
+    <div class="field" style="max-width:300px; margin-top:6px;">
+      <label>开票金额单位</label>
+      <select id="inv-unit">
+        <option value="yuan">元（无需转换）</option>
+        <option value="wan">万元（导入时 ×10000 转为元）</option>
+      </select>
+    </div>
+    <h3 style="font-size:14px; color:#555; margin: 14px 0 8px;">数据预览（前5行）</h3>
+    <div class="table-wrap" id="preview-table"></div>
+    <div class="actions" style="margin-top:16px;">
+      <button class="btn green" id="confirm-import">确认导入</button>
+      <button class="btn gray" id="cancel-import">取消</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 到账录入 ============ -->
+<section class="panel" id="panel-payment">
+  <div class="card">
+    <h2>到账信息录入</h2>
+    <div class="row">
+      <div class="field" style="flex:2; min-width:240px;">
+        <label>项目名称<span class="req">*</span></label>
+        <input type="text" id="pay-project" list="project-list" placeholder="输入或选择已有项目">
+        <datalist id="project-list"></datalist>
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label>到账时间<span class="req">*</span></label>
+        <input type="date" id="pay-date">
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label>到账金额（元）<span class="req">*</span></label>
+        <input type="number" id="pay-amount" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label>备注</label>
+        <input type="text" id="pay-note" placeholder="可选">
+      </div>
+      <div class="field" style="flex:1; min-width:200px;">
+        <label>关联开票</label>
+        <select id="pay-invoice-link">
+          <option value="">不关联开票</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn" id="add-payment">添加到账</button>
+      </div>
+    </div>
+    <p class="hint-text">提示：项目名称支持从下拉选择已有合同项目，也可直接输入新项目名称。选择"关联开票"可将本次到账对应到某次开票（一次开票可对应多次到账）。</p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">到账记录</h2>
+      <div class="field" style="margin:0; min-width:220px;">
+        <label>查询项目（历年逐次到账）</label>
+        <input type="text" id="pay-project-filter" list="project-list" placeholder="输入或选择项目名称">
+      </div>
+    </div>
+    <div class="year-query-bar">
+      <label>按年查看：</label>
+      <select id="pay-year-filter"><option value="">全部年份</option></select>
+      <span class="scope-tip" id="pay-year-tip"></span>
+      <button class="btn small gray" id="pay-year-clear">清除年份</button>
+      <button class="btn small green" id="pay-year-export">导出该年到账明细</button>
+    </div>
+    <div class="stats" id="pay-filter-stats"></div>
+    <div class="table-wrap" id="recent-payments"></div>
+  </div>
+</section>
+
+<!-- ============ 开票录入 ============ -->
+<section class="panel" id="panel-invoice">
+  <div class="card">
+    <h2>开票信息录入</h2>
+    <div class="row">
+      <div class="field" style="flex:2; min-width:240px;">
+        <label>项目名称<span class="req">*</span></label>
+        <input type="text" id="inv-project" list="project-list-inv" placeholder="输入或选择已有项目">
+        <datalist id="project-list-inv"></datalist>
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label>开票时间<span class="req">*</span></label>
+        <input type="date" id="inv-date">
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label>开票金额（元）<span class="req">*</span></label>
+        <input type="number" id="inv-amount" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div class="field" style="flex:1; min-width:140px;">
+        <label>备注</label>
+        <input type="text" id="inv-note" placeholder="可选">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn" id="add-invoice">添加开票</button>
+      </div>
+    </div>
+    <p class="hint-text">提示：一次开票可对应多次到账。在"到账录入"中选择关联的开票记录即可建立对应关系。</p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">开票记录</h2>
+      <div class="field" style="margin:0; min-width:220px;">
+        <label>查询项目（历年逐次开票）</label>
+        <input type="text" id="inv-project-filter" list="project-list-inv" placeholder="输入或选择项目名称">
+      </div>
+    </div>
+    <div class="year-query-bar">
+      <label>按年查看：</label>
+      <select id="inv-year-filter"><option value="">全部年份</option></select>
+      <span class="scope-tip" id="inv-year-tip"></span>
+      <button class="btn small gray" id="inv-year-clear">清除年份</button>
+      <button class="btn small green" id="inv-year-export">导出该年开票明细</button>
+    </div>
+    <div class="stats" id="inv-filter-stats"></div>
+    <div class="table-wrap" id="recent-invoices"></div>
+  </div>
+</section>
+
+<!-- ============ 项目汇总 ============ -->
+<section class="panel" id="panel-project-summary">
+  <div class="card">
+    <h2>项目到账汇总</h2>
+    <div class="row">
+      <div class="field" style="flex:0 0 180px; min-width:160px;">
+        <label>选择年度</label>
+        <select id="summary-year-filter"></select>
+      </div>
+      <div class="field" style="flex:1; min-width:280px;">
+        <label>选择项目</label>
+        <select id="summary-project"></select>
+      </div>
+    </div>
+    <p class="hint-text">
+      选择年度后，「全部项目」将展示该年度签订合同的所有项目及每个项目的历次到账；选择具体项目可查看单项目的完整汇总（合同 / 到账 / 开票）。
+    </p>
+    <div id="project-summary-detail"></div>
+  </div>
+</section>
+
+<!-- ============ 年度汇总 ============ -->
+<section class="panel" id="panel-year-summary">
+  <div class="card">
+    <h2>年度汇总</h2>
+    <div class="row" style="flex-wrap:wrap; gap:8px;">
+      <div class="field" style="flex:1; min-width:180px;">
+        <label>选择年度</label>
+        <select id="summary-year"></select>
+      </div>
+      <div class="field" style="margin:0; min-width:200px; display:flex; align-items:flex-end; gap:4px;">
+        <button class="btn" id="ys-tab-pay" style="background:#1e3c72; color:white;">到账汇总</button>
+        <button class="btn" id="ys-tab-inv" style="background:#f0f0f0;">开票汇总</button>
+      </div>
+    </div>
+    <div class="stats" id="year-stats"></div>
+    <div class="table-wrap" id="year-summary-table"></div>
+  </div>
+</section>
+
+<!-- ============ 合同台账 ============ -->
+<section class="panel" id="panel-contracts">
+  <div class="card">
+    <h2>合同台账明细</h2>
+    <div class="row" style="margin-bottom:14px;">
+      <div class="field" style="flex:1; min-width:160px;">
+        <label>按年度筛选</label>
+        <select id="filter-year">
+          <option value="">全部年度</option>
+        </select>
+      </div>
+      <div class="field" style="flex:2; min-width:220px;">
+        <label>关键词搜索</label>
+        <input type="text" id="search-keyword" placeholder="项目名称 / 建设单位">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn gray small" id="clear-search">清空</button>
+      </div>
+    </div>
+    <div class="stats" id="contracts-stats"></div>
+    <div class="table-wrap" id="contracts-table"></div>
+  </div>
+</section>
+
+<!-- ============ 数据导出 ============ -->
+<section class="panel" id="panel-export">
+  <div class="card">
+    <h2>导出到账信息</h2>
+    <div class="row">
+      <div class="field" style="flex:1; min-width:200px;">
+        <label>导出方式</label>
+        <select id="export-mode">
+          <option value="year">按年度导出（合同到账）</option>
+          <option value="project">按项目导出</option>
+          <option value="year-pay-detail">按年度导出到账明细（流水）</option>
+          <option value="year-inv-detail">按年度导出开票明细（流水）</option>
+        </select>
+      </div>
+      <div class="field" id="export-year-field" style="flex:1; min-width:160px;">
+        <label>选择年度</label>
+        <select id="export-year"></select>
+      </div>
+      <div class="field" id="export-project-field" style="flex:1; min-width:280px; display:none;">
+        <label>选择项目</label>
+        <select id="export-project"></select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn green" id="do-export">导出Excel</button>
+      </div>
+    </div>
+    <p class="hint-text">
+      说明：按年度导出合同时，导出该年度发生到账的合同汇总；按年度导出到账明细/开票明细时，导出该年度全部到账或开票流水（按时间排序）；按项目导出时，导出该项目的合同、到账与开票完整信息。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>数据管理</h2>
+    <div class="actions">
+      <button class="btn gray" id="export-all-data">备份全部数据(JSON)</button>
+      <button class="btn orange" id="import-all-data">恢复数据(JSON)</button>
+      <button class="btn red" id="clear-data">清空全部数据</button>
+    </div>
+    <input type="file" id="restore-input" accept=".json" style="display:none;">
+    <p class="hint-text">建议定期备份数据；清空操作不可恢复，请谨慎使用。</p>
+  </div>
+</section>
+
+</main>
+
+<!-- 通用提示 -->
+<div class="toast" id="toast"></div>
+
+<!-- 确认对话框 -->
+<div class="modal-bg" id="confirm-modal">
+  <div class="modal" style="max-width:420px;">
+    <h3 id="confirm-title">确认</h3>
+    <p id="confirm-msg" style="margin-bottom:20px;"></p>
+    <div class="actions" style="justify-content:flex-end;">
+      <button class="btn gray" id="confirm-cancel">取消</button>
+      <button class="btn red" id="confirm-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end #main-app -->
+
+<script>
+// ====================== 登录逻辑 ======================
+const LOGIN_PASSWORD = '123456'; // 已修改为 123456
+const LOGIN_STORAGE_KEY = 'ht_logged_in';
+
+function checkLoggedIn() {
+  return sessionStorage.getItem(LOGIN_STORAGE_KEY) === 'yes';
+}
+
+function showMainApp() {
+  document.getElementById('login-overlay').classList.remove('show');
+  document.getElementById('main-app').classList.remove('hidden');
+  initMainApp();
+}
+
+function showLogin() {
+  document.getElementById('login-overlay').classList.add('show');
+  document.getElementById('main-app').classList.add('hidden');
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('login-password').focus();
+}
+
+function handleLogin() {
+  const pwd = document.getElementById('login-password').value;
+  if (pwd === LOGIN_PASSWORD) {
+    sessionStorage.setItem(LOGIN_STORAGE_KEY, 'yes');
+    showMainApp();
+  } else {
+    document.getElementById('login-error').textContent = '密码错误，请重试';
+    document.getElementById('login-password').select();
+  }
+}
+
+document.getElementById('login-btn').addEventListener('click', handleLogin);
+document.getElementById('login-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleLogin();
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  sessionStorage.removeItem(LOGIN_STORAGE_KEY);
+  showLogin();
+});
+
+// 检查是否已登录
+if (checkLoggedIn()) {
+  showMainApp();
+} else {
+  // 默认显示登录框
+}
+
+// ====================== 主应用初始化 ======================
+let mainAppInited = false;
+
+function initMainApp() {
+  if (mainAppInited) return;
+  mainAppInited = true;
+  initOriginalApp();
+}
+
+// ====================== 以下为原有应用逻辑 ======================
+function initOriginalApp() {
+  // ===== 数据存储 =====
+  const DB = {
+    load() {
+      try {
+        return {
+          contracts: JSON.parse(localStorage.getItem('ht_contracts') || '[]'),
+          payments: JSON.parse(localStorage.getItem('ht_payments') || '[]'),
+          invoices: JSON.parse(localStorage.getItem('ht_invoices') || '[]')
+        };
+      } catch(e) { return { contracts: [], payments: [], invoices: [] }; }
+    },
+    save(data) {
+      localStorage.setItem('ht_contracts', JSON.stringify(data.contracts));
+      localStorage.setItem('ht_payments', JSON.stringify(data.payments));
+      localStorage.setItem('ht_invoices', JSON.stringify(data.invoices || []));
+    },
+    clear() {
+      localStorage.removeItem('ht_contracts');
+      localStorage.removeItem('ht_payments');
+      localStorage.removeItem('ht_invoices');
+    }
+  };
+
+  let data = DB.load();
+
+  // 工具函数
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function fmtMoney(n) {
+    n = Number(n) || 0;
+    return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtDate(d) {
+    if (!d) return '';
+    if (typeof d === 'number' && d > 30000 && d < 80000) {
+      const t = Math.round((d - 25569) * 86400 * 1000);
+      const dt = new Date(t);
+      return dt.toISOString().slice(0, 10);
+    }
+    d = String(d).trim();
+    const m = d.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if (m) {
+      return m[1] + '-' + m[2].padStart(2,'0') + '-' + m[3].padStart(2,'0');
+    }
+    return d;
+  }
+
+  function toast(msg, type='') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show ' + type;
+    setTimeout(() => el.className = 'toast ' + type, 2500);
+  }
+
+  function confirmBox(msg, title='确认', cb) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = msg;
+    document.getElementById('confirm-modal').classList.add('show');
+    document.getElementById('confirm-ok').onclick = () => {
+      document.getElementById('confirm-modal').classList.remove('show');
+      cb && cb();
+    };
+    document.getElementById('confirm-cancel').onclick = () => {
+      document.getElementById('confirm-modal').classList.remove('show');
+    };
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function makeEditable(td, value, onDone, opts = {}) {
+    const { type = 'text', step, align = 'left' } = opts;
+    td.innerHTML = `<input type="${type}" ${step ? `step="${step}"` : ''} value="${escapeHtml(value)}" ${align === 'right' ? 'style="text-align:right;"' : ''}>`;
+    const input = td.querySelector('input');
+    input.focus();
+    input.select();
+    let saved = false;
+    const save = () => {
+      if (saved) return;
+      saved = true;
+      onDone(input.value);
+    };
+    input.addEventListener('blur', save);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      if (e.key === 'Escape') { saved = true; onDone(value); }
+    });
+  }
+
+  function makeEditableSelect(td, currentValue, options, onDone) {
+    if (td.querySelector('select')) return;
+    td.innerHTML = `<select style="width:100%; min-width:120px;">
+      ${options.map(o => `<option value="${escapeHtml(o.value)}" ${o.value === currentValue ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+    </select>`;
+    const sel = td.querySelector('select');
+    sel.focus();
+    let saved = false;
+    const save = () => {
+      if (saved) return;
+      saved = true;
+      onDone(sel.value);
+    };
+    sel.addEventListener('blur', save);
+    sel.addEventListener('change', save);
+  }
+
+  window.editPaymentInvoiceLink = function(id, td) {
+    const p = data.payments.find(x => x.id === id);
+    if (!p) return;
+    if (td.querySelector('select')) return;
+    const sameProjectInvs = (data.invoices || []).filter(iv =>
+      iv.projectName && p.projectName &&
+      iv.projectName.trim() === p.projectName.trim()
+    );
+    const currentInv = p.invoiceId ? data.invoices.find(iv => iv.id === p.invoiceId) : null;
+    const invMap = new Map();
+    sameProjectInvs.forEach(iv => invMap.set(iv.id, iv));
+    if (currentInv) invMap.set(currentInv.id, currentInv);
+    const invs = [...invMap.values()].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const options = [{ value: '', label: '不关联开票' }];
+    invs.forEach(iv => {
+      const linked = data.payments.filter(x => x.id !== p.id && x.invoiceId === iv.id)
+        .reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const remain = (Number(iv.amount) || 0) - linked;
+      const isCurrent = iv.id === p.invoiceId;
+      const mark = remain <= 0.01 ? '已结清' : `剩余${fmtMoney(remain)}`;
+      options.push({
+        value: iv.id,
+        label: `${iv.date} 开票${fmtMoney(iv.amount)} ${mark}${isCurrent ? ' [当前]' : ''}`
+      });
+    });
+    makeEditableSelect(td, p.invoiceId || '', options, (newVal) => {
+      newVal = newVal || '';
+      if (newVal === p.invoiceId) { renderRecentPayments(); return; }
+      if (newVal) {
+        const iv = data.invoices.find(x => x.id === newVal);
+        if (iv) {
+          const otherLinked = data.payments.filter(x => x.id !== p.id && x.invoiceId === newVal)
+            .reduce((s, x) => s + (Number(x.amount) || 0), 0);
+          const remain = (Number(iv.amount) || 0) - otherLinked;
+          if ((Number(p.amount) || 0) > remain + 0.01) {
+            toast(`到账金额 ${fmtMoney(p.amount)} 超过该开票剩余 ${fmtMoney(remain)}，无法关联`, 'error');
+            renderRecentPayments();
+            return;
+          }
+        }
+      }
+      p.invoiceId = newVal;
+      DB.save(data);
+      renderRecentPayments();
+      refreshAllPaymentsUI();
+      toast(newVal ? '已关联开票' : '已解除关联', 'success');
+    });
+  };
+
+  // 智能识别列
+  const FIELD_RULES = {
+    projectName: {
+      label: '项目名称',
+      patterns: ['项目名称', '项目名', '工程名称', '工程名', '合同名称', '合同名', '项目', '名称', '工程']
+    },
+    builder: {
+      label: '建设单位',
+      patterns: ['建设单位', '建设方', '业主', '甲方', '发包', '发包方', '委托方', '委托单位', '业主单位']
+    },
+    amount: {
+      label: '合同金额(元)',
+      patterns: ['合同金额', '合同价', '金额', '总价', '合同总价', '签约价', '签约金额', '价款']
+    }
+  };
+
+  const PAY_COL_PATTERNS = ['到账', '回款', '付款', '收款', '进账', '入账', '第.*次', '第.*笔', '已付', '已收'];
+  function isPaymentColumn(header) {
+    header = String(header || '').trim();
+    if (!header) return false;
+    return PAY_COL_PATTERNS.some(p => new RegExp(p).test(header));
+  }
+  const INV_COL_PATTERNS = ['开票', '发票', '已开票', '已开', '出票'];
+  function isInvoiceColumn(header) {
+    header = String(header || '').trim();
+    if (!header) return false;
+    return INV_COL_PATTERNS.some(p => new RegExp(p).test(header));
+  }
+
+  function parsePaymentCell(text) {
+    if (text === null || text === undefined) return null;
+    if (typeof text === 'number') {
+      if (!isFinite(text) || text === 0) return null;
+      return { date: '', amount: text };
+    }
+    text = String(text).trim();
+    if (!text || text === '-' || text === '/' || text === '——') return null;
+    let date = '';
+    let amount = 0;
+    const dateRe = /(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})\s*日?/;
+    const dateMatch = text.match(dateRe);
+    if (dateMatch) {
+      date = dateMatch[1] + '-' + dateMatch[2].padStart(2,'0') + '-' + dateMatch[3].padStart(2,'0');
+    }
+    let rest = text.replace(dateRe, ' ').replace(/[年月日]/g, ' ').trim();
+    const wanRe = /(\d[\d,]*\.?\d*)\s*万元?/;
+    const yuanRe = /(\d[\d,]*\.?\d*)\s*元/;
+    const numRe = /(\d[\d,]*\.?\d*)/;
+    let amountMatch = rest.match(wanRe);
+    let isWan = false;
+    if (amountMatch) {
+      isWan = true;
+    } else {
+      amountMatch = rest.match(yuanRe);
+    }
+    if (!amountMatch) {
+      amountMatch = rest.match(numRe);
+    }
+    if (amountMatch) {
+      amount = parseFloat(amountMatch[1].replace(/,/g, '')) || 0;
+      if (isWan) amount = amount * 10000;
+    }
+    if (!date && !amount) return null;
+    return { date, amount };
+  }
+
+  function detectColumn(headers) {
+    const result = {};
+    Object.keys(FIELD_RULES).forEach(key => {
+      result[key] = '';
+      const lower = headers.map(h => String(h || '').trim());
+      for (const pat of FIELD_RULES[key].patterns) {
+        const idx = lower.findIndex(h => h === pat);
+        if (idx >= 0) { result[key] = headers[idx]; return; }
+      }
+      for (const pat of FIELD_RULES[key].patterns) {
+        const idx = lower.findIndex(h => h.includes(pat));
+        if (idx >= 0) { result[key] = headers[idx]; return; }
+      }
+    });
+    return result;
+  }
+
+  // 刷新相关面板
+  function refreshAllPaymentsUI() {
+    renderRecentPayments();
+    renderRecentInvoices();
+    const activePanel = document.querySelector('.panel.active');
+    if (activePanel) {
+      const id = activePanel.id;
+      if (id === 'panel-project-summary') renderProjectSummary();
+      else if (id === 'panel-year-summary') renderYearSummary();
+      else if (id === 'panel-contracts') renderContractsTable();
+    }
+  }
+
+  // 导航切换
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const panel = document.getElementById('panel-' + btn.dataset.panel);
+      panel.classList.add('active');
+      const target = btn.dataset.panel;
+      if (target === 'payment') { renderRecentPayments(); refreshYearFilters(); }
+      if (target === 'invoice') { renderRecentInvoices(); refreshYearFilters(); }
+      if (target === 'project-summary') renderProjectSummaryOptions();
+      if (target === 'year-summary') renderYearSummaryOptions();
+      if (target === 'contracts') renderContractsTable();
+      if (target === 'export') renderExportOptions();
+    });
+  });
+
+  // 手动录入合同
+  document.getElementById('add-contract').addEventListener('click', () => {
+    const year = document.getElementById('contract-year').value.trim();
+    const projectName = document.getElementById('contract-project').value.trim();
+    const builder = document.getElementById('contract-builder').value.trim();
+    const amount = parseFloat(document.getElementById('contract-amount').value) || 0;
+
+    if (!year) { toast('请输入合同年份', 'error'); return; }
+    if (!projectName) { toast('请输入项目名称', 'error'); return; }
+    if (amount <= 0) { toast('请输入有效的合同金额', 'error'); return; }
+
+    const dup = data.contracts.find(c => c.year === year && c.projectName === projectName);
+    if (dup) {
+      if (!confirm(`已存在 ${year} 年「${projectName}」合同（金额 ${fmtMoney(dup.amount)} 元），是否更新为新金额？`)) return;
+      dup.builder = builder || dup.builder;
+      dup.amount = amount;
+      DB.save(data);
+      toast('已更新合同金额', 'success');
+    } else {
+      data.contracts.push({ id: uid(), year, projectName, builder, amount });
+      DB.save(data);
+      toast('合同已保存', 'success');
+    }
+    document.getElementById('contract-project').value = '';
+    document.getElementById('contract-builder').value = '';
+    document.getElementById('contract-amount').value = '';
+    renderRecentPayments();
+    renderRecentInvoices();
+    renderContractsTable();
+    refreshProjectList();
+  });
+
+  function refreshContractProjectList() {
+    const dl = document.getElementById('project-list-contract');
+    if (!dl) return;
+    const names = [...new Set(data.contracts.map(c => c.projectName).filter(Boolean))].sort();
+    dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+  }
+
+  // 导入台账
+  let pendingData = null;
+
+  const fileDrop = document.getElementById('file-drop');
+  const fileInput = document.getElementById('file-input');
+
+  fileDrop.addEventListener('click', () => fileInput.click());
+  ['dragover', 'dragenter'].forEach(ev => {
+    fileDrop.addEventListener(ev, e => { e.preventDefault(); fileDrop.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    fileDrop.addEventListener(ev, e => { e.preventDefault(); fileDrop.classList.remove('dragover'); });
+  });
+  fileDrop.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) handleFile(fileInput.files[0]);
+  });
+
+  function handleFile(file) {
+    const year = document.getElementById('import-year').value.trim();
+    if (!year) { toast('请先输入合同年份', 'error'); return; }
+    if (typeof XLSX === 'undefined') {
+      toast('XLSX 库未加载成功，请检查 xlsx.full.min.js 文件是否存在或网络是否正常', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array', cellDates: false });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (json.length < 2) { toast('文件中没有数据行', 'error'); return; }
+        const headers = json[0];
+        const rows = json.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
+        const mapping = detectColumn(headers);
+        pendingData = { headers, rows, mapping, year };
+        renderPreview();
+      } catch(err) {
+        console.error(err);
+        toast('文件解析失败：' + err.message, 'error');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function renderPreview() {
+    const { headers, rows, mapping } = pendingData;
+    const card = document.getElementById('preview-card');
+    card.style.display = 'block';
+    document.getElementById('preview-count').textContent = '识别到 ' + rows.length + ' 行';
+
+    const m = document.getElementById('col-mapping');
+    m.innerHTML = '';
+    Object.keys(FIELD_RULES).forEach(key => {
+      const field = document.createElement('div');
+      field.className = 'field';
+      field.innerHTML = `
+        <label>${FIELD_RULES[key].label} ${mapping[key] ? '<span class="badge success">已识别</span>' : '<span class="badge warn">未识别</span>'}</label>
+        <select id="map-${key}">
+          <option value="">-- 不导入 --</option>
+          ${headers.map((h, i) => `<option value="${escapeHtml(h)}" ${mapping[key] === h ? 'selected' : ''}>${escapeHtml(h)} (列${i+1})</option>`).join('')}
+        </select>
+      `;
+      m.appendChild(field);
+    });
+
+    const amountColName = (mapping.amount || '').toLowerCase();
+    const unitSel = document.getElementById('amount-unit');
+    if (amountColName.includes('万元') || amountColName.includes('万')) {
+      unitSel.value = 'wan';
+    } else {
+      unitSel.value = 'yuan';
+    }
+
+    const payColsBox = document.getElementById('payment-cols');
+    payColsBox.innerHTML = '';
+    if (headers.length) {
+      headers.forEach((h, i) => {
+        const auto = isPaymentColumn(h);
+        const label = document.createElement('label');
+        label.className = 'pay-col-item' + (auto ? ' checked' : '');
+        label.innerHTML = `<input type="checkbox" value="${i}" ${auto ? 'checked' : ''}> ${escapeHtml(h)} (列${i+1})${auto ? ' <span class="badge success">已识别</span>' : ''}`;
+        const cb = label.querySelector('input');
+        cb.addEventListener('change', () => {
+          label.classList.toggle('checked', cb.checked);
+        });
+        payColsBox.appendChild(label);
+      });
+    }
+
+    const invColsBox = document.getElementById('invoice-cols');
+    invColsBox.innerHTML = '';
+    if (headers.length) {
+      headers.forEach((h, i) => {
+        const auto = isInvoiceColumn(h);
+        const label = document.createElement('label');
+        label.className = 'pay-col-item' + (auto ? ' checked' : '');
+        label.innerHTML = `<input type="checkbox" value="${i}" ${auto ? 'checked' : ''}> ${escapeHtml(h)} (列${i+1})${auto ? ' <span class="badge success">已识别</span>' : ''}`;
+        const cb = label.querySelector('input');
+        cb.addEventListener('change', () => {
+          label.classList.toggle('checked', cb.checked);
+        });
+        invColsBox.appendChild(label);
+      });
+    }
+
+    const table = document.getElementById('preview-table');
+    const previewRows = rows.slice(0, 5);
+    const highlightIdx = new Set();
+    if (mapping.projectName) highlightIdx.add(headers.indexOf(mapping.projectName));
+    if (mapping.builder) highlightIdx.add(headers.indexOf(mapping.builder));
+    if (mapping.amount) highlightIdx.add(headers.indexOf(mapping.amount));
+    table.innerHTML = `
+      <table>
+        <thead><tr>${headers.map((h, i) => `<th${highlightIdx.has(i) ? ' style="background:#d4edda;color:#155724;"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${previewRows.map(r => `<tr>${headers.map((_, i) => `<td${highlightIdx.has(i) ? ' style="background:#e8f5e9;"' : ''}>${escapeHtml(r[i])}</td>`).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+      <p class="hint-text">绿色背景列为已识别的列（项目名称/建设单位/合同金额）。</p>
+    `;
+
+    renderAmountPreview();
+    card.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function renderAmountPreview() {
+    if (!pendingData) return;
+    const { headers, rows } = pendingData;
+    const amountSel = document.getElementById('map-amount');
+    const unitSel = document.getElementById('amount-unit');
+    if (!amountSel || !unitSel) return;
+    const amountCol = amountSel.value;
+    const isWan = unitSel.value === 'wan';
+    let previewEl = document.getElementById('amount-preview');
+    if (!previewEl) {
+      previewEl = document.createElement('div');
+      previewEl.id = 'amount-preview';
+      previewEl.style.cssText = 'margin-top:12px; padding:10px; background:#f8f9fa; border-radius:4px; font-size:13px;';
+      const tableWrap = document.getElementById('preview-table');
+      tableWrap.parentNode.insertBefore(previewEl, tableWrap.nextSibling);
+    }
+    if (!amountCol) {
+      previewEl.innerHTML = '<span style="color:#e67e22;">⚠ 未选择合同金额列</span>';
+      return;
+    }
+    const amountIdx = headers.indexOf(amountCol);
+    const preview = rows.slice(0, 10).map((r, i) => {
+      const name = String(r[headers.indexOf(document.getElementById('map-projectName').value)] || '').trim() || '(行' + (i+1) + ')';
+      const raw = r[amountIdx];
+      let parsed = raw;
+      parsed = typeof parsed === 'number' ? parsed : parseFloat(String(parsed).replace(/[^\d.-]/g, '')) || 0;
+      const final = isWan ? parsed * 10000 : parsed;
+      const ok = final > 0;
+      return `<tr>
+        <td>${escapeHtml(name)}</td>
+        <td style="color:#666;">${escapeHtml(String(raw))}</td>
+        <td style="text-align:right; color:${ok ? '#27ae60' : '#e74c3c'}; font-weight:600;">${fmtMoney(final)}${ok ? '' : ' ⚠'}</td>
+      </tr>`;
+    }).join('');
+    const zeroCount = rows.filter(r => {
+      let v = r[amountIdx];
+      v = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.-]/g, '')) || 0;
+      return (isWan ? v * 10000 : v) <= 0;
+    }).length;
+    previewEl.innerHTML = `
+      <div style="font-weight:600; margin-bottom:6px; color:#1e3c72;">金额解析预览（单位：${isWan ? '万元→元' : '元'}）</div>
+      <table style="font-size:12px;">
+        <thead><tr><th>项目名称</th><th>原始值</th><th>解析金额(元)</th></tr></thead>
+        <tbody>${preview}</tbody>
+      </table>
+      ${zeroCount > 0 ? `<div style="color:#e74c3c; margin-top:6px;">⚠ 共有 ${zeroCount} 行金额解析为0，请检查金额列选择和单位设置！</div>` : '<div style="color:#27ae60; margin-top:6px;">✓ 所有金额解析正常</div>'}
+    `;
+  }
+
+  document.getElementById('confirm-import').addEventListener('click', () => {
+    if (!pendingData) return;
+    const { headers, rows, year } = pendingData;
+    const mapping = {};
+    Object.keys(FIELD_RULES).forEach(key => {
+      mapping[key] = document.getElementById('map-' + key).value;
+    });
+    if (!mapping.projectName) { toast('请选择"项目名称"对应的列', 'error'); return; }
+    if (!mapping.amount) { toast('请选择"合同金额"对应的列', 'error'); return; }
+
+    const unit = document.getElementById('amount-unit').value;
+    const isWan = unit === 'wan';
+    const payUnit = document.getElementById('pay-unit').value;
+    const payIsWan = payUnit === 'wan';
+    const payColIdxs = [];
+    document.querySelectorAll('#payment-cols input[type=checkbox]:checked').forEach(cb => {
+      payColIdxs.push(parseInt(cb.value, 10));
+    });
+    const invColIdxs = [];
+    document.querySelectorAll('#invoice-cols input[type=checkbox]:checked').forEach(cb => {
+      invColIdxs.push(parseInt(cb.value, 10));
+    });
+    const invUnit = document.getElementById('inv-unit').value;
+    const invIsWan = invUnit === 'wan';
+
+    const nameIdx = headers.indexOf(mapping.projectName);
+    const builderIdx = mapping.builder ? headers.indexOf(mapping.builder) : -1;
+    const amountIdx = headers.indexOf(mapping.amount);
+
+    let added = 0, skipped = 0, payAdded = 0, invAdded = 0;
+    rows.forEach(r => {
+      const name = String(r[nameIdx] || '').trim();
+      if (!name) { skipped++; return; }
+      const builder = builderIdx >= 0 ? String(r[builderIdx] || '').trim() : '';
+      let amount = r[amountIdx];
+      amount = typeof amount === 'number' ? amount : parseFloat(String(amount).replace(/[^\d.-]/g, '')) || 0;
+      if (isWan) amount = amount * 10000;
+      const exists = data.contracts.find(c => c.year === year && c.projectName === name);
+      let contractId;
+      if (exists) {
+        exists.builder = builder || exists.builder;
+        exists.amount = amount || exists.amount;
+        contractId = exists.id;
+        skipped++;
+      } else {
+        contractId = uid();
+        data.contracts.push({
+          id: contractId,
+          year: year,
+          projectName: name,
+          builder: builder,
+          amount: amount
+        });
+        added++;
+      }
+
+      payColIdxs.forEach(ci => {
+        const parsed = parsePaymentCell(r[ci]);
+        if (!parsed) return;
+        let cellText = r[ci];
+        const hasWan = typeof cellText === 'string' && /万/.test(cellText);
+        let payAmount = parsed.amount;
+        if (payIsWan && !hasWan) payAmount = payAmount * 10000;
+        if (!payAmount) return;
+        const payDate = parsed.date || (year + '-01-01');
+        const dup = data.payments.find(p =>
+          p.contractId === contractId && p.date === payDate && Math.abs(p.amount - payAmount) < 0.01
+        );
+        if (dup) return;
+        data.payments.push({
+          id: uid(),
+          contractId: contractId,
+          projectName: name,
+          date: payDate,
+          amount: payAmount,
+          note: '台账导入'
+        });
+        payAdded++;
+      });
+
+      invColIdxs.forEach(ci => {
+        const parsed = parsePaymentCell(r[ci]);
+        if (!parsed) return;
+        let cellText = r[ci];
+        const hasWan = typeof cellText === 'string' && /万/.test(cellText);
+        let invAmount = parsed.amount;
+        if (invIsWan && !hasWan) invAmount = invAmount * 10000;
+        if (!invAmount) return;
+        const invDate = parsed.date || (year + '-01-01');
+        const dupInv = data.invoices.find(iv =>
+          iv.contractId === contractId && iv.date === invDate && Math.abs(iv.amount - invAmount) < 0.01
+        );
+        if (dupInv) return;
+        data.invoices.push({
+          id: uid(),
+          contractId: contractId,
+          projectName: name,
+          date: invDate,
+          amount: invAmount,
+          note: '台账导入'
+        });
+        invAdded++;
+      });
+    });
+    DB.save(data);
+    document.getElementById('preview-card').style.display = 'none';
+    document.getElementById('import-year').value = '';
+    fileInput.value = '';
+    toast(`导入成功：合同新增 ${added} 条/更新 ${skipped} 条，到账记录 ${payAdded} 条，开票记录 ${invAdded} 条`, 'success');
+    refreshYearFilters();
+  });
+
+  document.getElementById('cancel-import').addEventListener('click', () => {
+    document.getElementById('preview-card').style.display = 'none';
+    pendingData = null;
+  });
+
+  document.addEventListener('change', e => {
+    if (e.target && (e.target.id === 'map-amount' || e.target.id === 'amount-unit' || e.target.id === 'map-projectName')) {
+      renderAmountPreview();
+    }
+  });
+
+  // 按年查询过滤器
+  function refreshYearFilters() {
+    const payYears = new Set();
+    (data.payments || []).forEach(p => { if (p.date) payYears.add(p.date.substring(0, 4)); });
+    const paySel = document.getElementById('pay-year-filter');
+    if (paySel) {
+      const cur = paySel.value;
+      const years = [...payYears].sort().reverse();
+      paySel.innerHTML = '<option value="">全部年份</option>' +
+        years.map(y => `<option value="${y}">${y} 年</option>`).join('');
+      if (years.includes(cur)) paySel.value = cur;
+    }
+    const invYears = new Set();
+    (data.invoices || []).forEach(iv => { if (iv.date) invYears.add(iv.date.substring(0, 4)); });
+    const invSel = document.getElementById('inv-year-filter');
+    if (invSel) {
+      const cur = invSel.value;
+      const years = [...invYears].sort().reverse();
+      invSel.innerHTML = '<option value="">全部年份</option>' +
+        years.map(y => `<option value="${y}">${y} 年</option>`).join('');
+      if (years.includes(cur)) invSel.value = cur;
+    }
+    updateYearQueryTips();
+  }
+
+  function updateYearQueryTips() {
+    const payYear = document.getElementById('pay-year-filter').value;
+    const invYear = document.getElementById('inv-year-filter').value;
+    const payTip = document.getElementById('pay-year-tip');
+    const invTip = document.getElementById('inv-year-tip');
+    if (payTip) {
+      if (payYear) {
+        const count = (data.payments || []).filter(p => p.date && p.date.startsWith(payYear)).length;
+        payTip.textContent = `已筛选 ${payYear} 年 · ${count} 笔到账`;
+      } else {
+        payTip.textContent = '显示全部年份到账';
+      }
+    }
+    if (invTip) {
+      if (invYear) {
+        const count = (data.invoices || []).filter(iv => iv.date && iv.date.startsWith(invYear)).length;
+        invTip.textContent = `已筛选 ${invYear} 年 · ${count} 笔开票`;
+      } else {
+        invTip.textContent = '显示全部年份开票';
+      }
+    }
+  }
+
+  document.getElementById('pay-year-filter').addEventListener('change', () => {
+    renderRecentPayments();
+    updateYearQueryTips();
+  });
+  document.getElementById('pay-year-clear').addEventListener('click', () => {
+    document.getElementById('pay-year-filter').value = '';
+    renderRecentPayments();
+    updateYearQueryTips();
+  });
+  document.getElementById('inv-year-filter').addEventListener('change', () => {
+    renderRecentInvoices();
+    updateYearQueryTips();
+  });
+  document.getElementById('inv-year-clear').addEventListener('click', () => {
+    document.getElementById('inv-year-filter').value = '';
+    renderRecentInvoices();
+    updateYearQueryTips();
+  });
+
+  document.getElementById('pay-year-export').addEventListener('click', () => {
+    const year = document.getElementById('pay-year-filter').value;
+    if (!year) { toast('请先选择到账年份', 'error'); return; }
+    exportYearPaymentDetail(year);
+  });
+  document.getElementById('inv-year-export').addEventListener('click', () => {
+    const year = document.getElementById('inv-year-filter').value;
+    if (!year) { toast('请先选择开票年份', 'error'); return; }
+    exportYearInvoiceDetail(year);
+  });
+
+  // 到账录入
+  function refreshProjectList() {
+    const list = document.getElementById('project-list');
+    const listInv = document.getElementById('project-list-inv');
+    const listContract = document.getElementById('project-list-contract');
+    const names = [...new Set(data.contracts.map(c => c.projectName))].sort();
+    const opts = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+    list.innerHTML = opts;
+    if (listInv) listInv.innerHTML = opts;
+    if (listContract) listContract.innerHTML = opts;
+  }
+
+  function refreshInvoiceLink() {
+    const sel = document.getElementById('pay-invoice-link');
+    const projectName = document.getElementById('pay-project').value.trim();
+    sel.innerHTML = '<option value="">不关联开票</option>';
+    if (!projectName) return;
+    const invs = data.invoices.filter(iv => iv.projectName === projectName).sort((a, b) => a.date.localeCompare(b.date));
+    invs.forEach(iv => {
+      const linked = data.payments.filter(p => p.invoiceId === iv.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const remain = (Number(iv.amount) || 0) - linked;
+      if (remain <= 0.01) return;
+      const label = `${iv.date} 开票${fmtMoney(iv.amount)} 已到${fmtMoney(linked)} 剩余${fmtMoney(remain)}`;
+      const opt = document.createElement('option');
+      opt.value = iv.id;
+      opt.textContent = label;
+      sel.appendChild(opt);
+    });
+  }
+
+  document.getElementById('pay-project').addEventListener('input', refreshInvoiceLink);
+  document.getElementById('pay-project').addEventListener('change', refreshInvoiceLink);
+
+  document.getElementById('pay-project-filter').addEventListener('input', renderRecentPayments);
+  document.getElementById('pay-project-filter').addEventListener('change', renderRecentPayments);
+  document.getElementById('inv-project-filter').addEventListener('input', renderRecentInvoices);
+  document.getElementById('inv-project-filter').addEventListener('change', renderRecentInvoices);
+
+  document.getElementById('add-payment').addEventListener('click', () => {
+    const projectName = document.getElementById('pay-project').value.trim();
+    const date = document.getElementById('pay-date').value;
+    const amount = parseFloat(document.getElementById('pay-amount').value);
+    const note = document.getElementById('pay-note').value.trim();
+    const invoiceId = document.getElementById('pay-invoice-link').value;
+
+    if (!projectName) { toast('请输入项目名称', 'error'); return; }
+    if (!date) { toast('请选择到账时间', 'error'); return; }
+    if (!amount || amount <= 0) { toast('请输入有效的到账金额', 'error'); return; }
+
+    if (invoiceId) {
+      const iv = data.invoices.find(x => x.id === invoiceId);
+      if (iv) {
+        const linked = data.payments.filter(p => p.invoiceId === iv.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const remain = (Number(iv.amount) || 0) - linked;
+        if (amount > remain + 0.01) {
+          toast(`本次到账金额 ${fmtMoney(amount)} 超过该开票剩余 ${fmtMoney(remain)}，请检查`, 'error');
+          return;
+        }
+      }
+    }
+
+    const contract = data.contracts.find(c => c.projectName === projectName);
+    let contractId = contract ? contract.id : '';
+    if (!contract) {
+      const year = date.slice(0, 4);
+      contractId = uid();
+      data.contracts.push({
+        id: contractId,
+        year: year,
+        projectName: projectName,
+        builder: '',
+        amount: 0
+      });
+      toast('已自动新增合同记录（请后续补充建设单位和金额信息）', '');
+    }
+
+    data.payments.push({
+      id: uid(),
+      contractId: contractId,
+      projectName: projectName,
+      date: date,
+      amount: amount,
+      note: note,
+      invoiceId: invoiceId || ''
+    });
+    DB.save(data);
+
+    document.getElementById('pay-project').value = '';
+    document.getElementById('pay-amount').value = '';
+    document.getElementById('pay-note').value = '';
+    document.getElementById('pay-invoice-link').value = '';
+    toast('到账记录已添加', 'success');
+    renderRecentPayments();
+    refreshYearFilters();
+  });
+
+  function renderRecentPayments() {
+    refreshProjectList();
+    const wrap = document.getElementById('recent-payments');
+    const statsWrap = document.getElementById('pay-filter-stats');
+    const projectFilter = (document.getElementById('pay-project-filter') ? document.getElementById('pay-project-filter').value : '').trim();
+    const yearFilter = document.getElementById('pay-year-filter') ? document.getElementById('pay-year-filter').value : '';
+
+    let list = (data.payments || []).filter(p => p && typeof p === 'object');
+    if (projectFilter) {
+      list = list.filter(p => p.projectName && p.projectName.trim() === projectFilter);
+    }
+    if (yearFilter) {
+      list = list.filter(p => p.date && p.date.substring(0, 4) === yearFilter);
+    }
+
+    if ((projectFilter || yearFilter) && list.length) {
+      const totalPaid = list.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const years = [...new Set(list.filter(p => p.date).map(p => p.date.substring(0, 4)))].sort();
+      statsWrap.innerHTML = `
+        <div class="stat-box"><div class="label">到账笔数</div><div class="value">${list.length}</div></div>
+        <div class="stat-box"><div class="label">累计到账金额(元)</div><div class="value green">${fmtMoney(totalPaid)}</div></div>
+        <div class="stat-box"><div class="label">涉及年度</div><div class="value">${years.join('、')}</div></div>
+      `;
+    } else {
+      statsWrap.innerHTML = '';
+    }
+
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty">${projectFilter || yearFilter ? '暂无符合筛选条件的到账记录' : '暂无到账记录'}</div>`;
+      return;
+    }
+
+    const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    let cum = 0;
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr><th>序号</th><th>项目名称</th><th>到账时间</th><th>到账金额(元)</th><th>累计(元)</th><th>关联开票</th><th>备注</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          ${sorted.map((p, i) => {
+            cum += Number(p.amount) || 0;
+            const iv = p.invoiceId ? data.invoices.find(x => x.id === p.invoiceId) : null;
+            const ivText = iv ? `${iv.date} ${fmtMoney(iv.amount)}` : '<span style="color:#ccc;">点此关联</span>';
+            return `
+            <tr>
+              <td>${i + 1}</td>
+              <td class="editable" onclick="editCellPayment('${p.id}', this, 'projectName')">${escapeHtml(p.projectName)}</td>
+              <td class="editable" onclick="editCellPayment('${p.id}', this, 'date')">${p.date}</td>
+              <td class="editable" style="text-align:right;" onclick="editCellPayment('${p.id}', this, 'amount')">${fmtMoney(p.amount)}</td>
+              <td style="text-align:right;">${fmtMoney(cum)}</td>
+              <td class="editable" style="white-space:nowrap; color:#8e44ad;" onclick="editPaymentInvoiceLink('${p.id}', this)">${ivText}</td>
+              <td class="editable" onclick="editCellPayment('${p.id}', this, 'note')">${escapeHtml(p.note || '')}</td>
+              <td><button class="btn red small" onclick="deletePayment('${p.id}')">删除</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+        ${sorted.length ? `<tfoot><tr style="font-weight:600; background:#f0f7ff;"><td colspan="3">合计</td><td style="text-align:right;">${fmtMoney(cum)}</td><td></td><td colspan="3"></td></tr></tfoot>` : ''}
+      </table>
+    `;
+  }
+
+  window.editCellPayment = function(id, td, field) {
+    const p = data.payments.find(x => x.id === id);
+    if (!p) return;
+    if (td.querySelector('input')) return;
+    const oldVal = p[field];
+    const dispVal = field === 'amount' ? String(oldVal) : (oldVal || '');
+    makeEditable(td, dispVal, (newVal) => {
+      newVal = (newVal || '').trim();
+      if (field === 'amount') {
+        const n = parseFloat(newVal.replace(/[^\d.-]/g, '')) || 0;
+        if (n === oldVal) { renderRecentPayments(); return; }
+        p.amount = n;
+      } else if (field === 'date') {
+        if (newVal === oldVal || !newVal) { renderRecentPayments(); return; }
+        p.date = newVal;
+      } else if (field === 'projectName') {
+        if (newVal === oldVal || !newVal) { renderRecentPayments(); return; }
+        p.projectName = newVal;
+        const c = data.contracts.find(c => c.id === p.contractId);
+        if (c) c.projectName = newVal;
+      } else if (field === 'note') {
+        if (newVal === oldVal) { renderRecentPayments(); return; }
+        p.note = newVal;
+      }
+      DB.save(data);
+      renderRecentPayments();
+      refreshYearFilters();
+      toast('已更新', 'success');
+    }, { type: field === 'amount' ? 'number' : field === 'date' ? 'date' : 'text', step: '0.01', align: field === 'amount' ? 'right' : 'left' });
+  };
+
+  window.deletePayment = function(id) {
+    confirmBox('确认删除这条到账记录？', '删除确认', () => {
+      data.payments = data.payments.filter(p => p.id !== id);
+      DB.save(data);
+      renderRecentPayments();
+      refreshYearFilters();
+      toast('已删除', 'success');
+    });
+  };
+
+  // 开票录入
+  document.getElementById('inv-date').value = new Date().toISOString().slice(0, 10);
+
+  document.getElementById('add-invoice').addEventListener('click', () => {
+    const projectName = document.getElementById('inv-project').value.trim();
+    const date = document.getElementById('inv-date').value;
+    const amount = parseFloat(document.getElementById('inv-amount').value);
+    const note = document.getElementById('inv-note').value.trim();
+
+    if (!projectName) { toast('请输入项目名称', 'error'); return; }
+    if (!date) { toast('请选择开票时间', 'error'); return; }
+    if (!amount || amount <= 0) { toast('请输入有效的开票金额', 'error'); return; }
+
+    const contract = data.contracts.find(c => c.projectName === projectName);
+    let contractId = contract ? contract.id : '';
+    if (!contract) {
+      const year = date.slice(0, 4);
+      contractId = uid();
+      data.contracts.push({
+        id: contractId,
+        year: year,
+        projectName: projectName,
+        builder: '',
+        amount: 0
+      });
+      toast('已自动新增合同记录（请后续补充建设单位和金额信息）', '');
+    }
+
+    data.invoices.push({
+      id: uid(),
+      contractId: contractId,
+      projectName: projectName,
+      date: date,
+      amount: amount,
+      note: note
+    });
+    DB.save(data);
+
+    document.getElementById('inv-project').value = '';
+    document.getElementById('inv-amount').value = '';
+    document.getElementById('inv-note').value = '';
+    toast('开票记录已添加', 'success');
+    renderRecentInvoices();
+    refreshYearFilters();
+    refreshProjectList();
+  });
+
+  function renderRecentInvoices() {
+    refreshProjectList();
+    const wrap = document.getElementById('recent-invoices');
+    const statsWrap = document.getElementById('inv-filter-stats');
+    const projectFilter = (document.getElementById('inv-project-filter') ? document.getElementById('inv-project-filter').value : '').trim();
+    const yearFilter = document.getElementById('inv-year-filter') ? document.getElementById('inv-year-filter').value : '';
+
+    let list = (data.invoices || []).filter(iv => iv && typeof iv === 'object');
+    if (projectFilter) {
+      list = list.filter(iv => iv.projectName && iv.projectName.trim() === projectFilter);
+    }
+    if (yearFilter) {
+      list = list.filter(iv => iv.date && iv.date.substring(0, 4) === yearFilter);
+    }
+
+    if ((projectFilter || yearFilter) && list.length) {
+      const totalAmount = list.reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+      const totalLinked = list.reduce((s, iv) => {
+        return s + (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0);
+      }, 0);
+      const years = [...new Set(list.filter(iv => iv.date).map(iv => iv.date.substring(0, 4)))].sort();
+      statsWrap.innerHTML = `
+        <div class="stat-box"><div class="label">开票笔数</div><div class="value">${list.length}</div></div>
+        <div class="stat-box"><div class="label">开票金额合计(元)</div><div class="value">${fmtMoney(totalAmount)}</div></div>
+        <div class="stat-box"><div class="label">已到账合计(元)</div><div class="value green">${fmtMoney(totalLinked)}</div></div>
+        <div class="stat-box"><div class="label">未到账合计(元)</div><div class="value">${fmtMoney(totalAmount - totalLinked)}</div></div>
+        <div class="stat-box"><div class="label">涉及年度</div><div class="value">${years.join('、')}</div></div>
+      `;
+    } else {
+      statsWrap.innerHTML = '';
+    }
+
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty">${projectFilter || yearFilter ? '暂无符合筛选条件的开票记录' : '暂无开票记录'}</div>`;
+      return;
+    }
+
+    const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    let cumAmount = 0;
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr><th>序号</th><th>项目名称</th><th>开票时间</th><th>开票金额(元)</th><th>累计(元)</th><th>已到账(元)</th><th>未到账(元)</th><th>到账进度</th><th>备注</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          ${sorted.map((iv, i) => {
+            cumAmount += Number(iv.amount) || 0;
+            const linked = (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const remain = (Number(iv.amount) || 0) - linked;
+            const pct = iv.amount > 0 ? Math.min(100, linked / iv.amount * 100) : 0;
+            let tag = '<span class="tag none">未到账</span>';
+            if (iv.amount > 0 && linked >= iv.amount) tag = '<span class="tag full">已结清</span>';
+            else if (linked > 0) tag = '<span class="tag partial">部分到账</span>';
+            return `<tr>
+              <td>${i + 1}</td>
+              <td class="editable" onclick="editCellInvoice('${iv.id}', this, 'projectName')">${escapeHtml(iv.projectName)}</td>
+              <td class="editable" onclick="editCellInvoice('${iv.id}', this, 'date')">${iv.date}</td>
+              <td class="editable" style="text-align:right;" onclick="editCellInvoice('${iv.id}', this, 'amount')">${fmtMoney(iv.amount)}</td>
+              <td style="text-align:right;">${fmtMoney(cumAmount)}</td>
+              <td style="text-align:right; color:#27ae60;">${fmtMoney(linked)}</td>
+              <td style="text-align:right; ${remain < 0 ? 'color:#e74c3c;' : ''}">${fmtMoney(remain)}</td>
+              <td><div class="progress-bar" style="width:80px;"><div class="fill" style="width:${pct}%"></div></div><span style="font-size:11px;">${pct.toFixed(0)}%</span></td>
+              <td class="editable" onclick="editCellInvoice('${iv.id}', this, 'note')">${escapeHtml(iv.note || '')}</td>
+              <td><button class="btn red small" onclick="deleteInvoice('${iv.id}')">删除</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+        ${sorted.length ? `<tfoot><tr style="font-weight:600; background:#f0f7ff;"><td colspan="3">合计</td><td style="text-align:right;">${fmtMoney(cumAmount)}</td><td></td><td style="text-align:right; color:#27ae60;">${fmtMoney(sorted.reduce((s, iv) => s + (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0))}</td><td colspan="4"></td></tr></tfoot>` : ''}
+      </table>
+    `;
+  }
+
+  window.editCellInvoice = function(id, td, field) {
+    const iv = data.invoices.find(x => x.id === id);
+    if (!iv) return;
+    if (td.querySelector('input')) return;
+    const oldVal = iv[field];
+    const dispVal = field === 'amount' ? String(oldVal) : (oldVal || '');
+    makeEditable(td, dispVal, (newVal) => {
+      newVal = (newVal || '').trim();
+      if (field === 'amount') {
+        const n = parseFloat(newVal.replace(/[^\d.-]/g, '')) || 0;
+        if (n === oldVal) { renderRecentInvoices(); return; }
+        iv.amount = n;
+      } else if (field === 'date') {
+        if (newVal === oldVal || !newVal) { renderRecentInvoices(); return; }
+        iv.date = newVal;
+      } else if (field === 'projectName') {
+        if (newVal === oldVal || !newVal) { renderRecentInvoices(); return; }
+        iv.projectName = newVal;
+        const c = data.contracts.find(c => c.id === iv.contractId);
+        if (c) c.projectName = newVal;
+      } else if (field === 'note') {
+        if (newVal === oldVal) { renderRecentInvoices(); return; }
+        iv.note = newVal;
+      }
+      DB.save(data);
+      renderRecentInvoices();
+      refreshYearFilters();
+      toast('已更新', 'success');
+    }, { type: field === 'amount' ? 'number' : field === 'date' ? 'date' : 'text', step: '0.01', align: field === 'amount' ? 'right' : 'left' });
+  };
+
+  window.deleteInvoice = function(id) {
+    confirmBox('删除此开票记录将解除其到账关联，确认删除？', '删除确认', () => {
+      data.payments.forEach(p => { if (p.invoiceId === id) p.invoiceId = ''; });
+      data.invoices = data.invoices.filter(iv => iv.id !== id);
+      DB.save(data);
+      renderRecentInvoices();
+      renderRecentPayments();
+      refreshYearFilters();
+      toast('已删除', 'success');
+    });
+  };
+
+  // 项目汇总
+  function renderProjectSummaryOptions() {
+    const ySel = document.getElementById('summary-year-filter');
+    const years = [...new Set(data.contracts.map(c => c.year).filter(Boolean))].sort().reverse();
+    const curY = ySel.value;
+    ySel.innerHTML = '<option value="">全部年度</option>' +
+      years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 年</option>`).join('');
+    ySel.value = years.indexOf(curY) >= 0 ? curY : '';
+
+    const sel = document.getElementById('summary-project');
+    const curP = sel.value;
+    const year = ySel.value;
+    let contracts = data.contracts.filter(c => c.projectName);
+    if (year) contracts = contracts.filter(c => c.year === year);
+    const names = [...new Set(contracts.map(c => c.projectName))].sort();
+    sel.innerHTML = '<option value="">全部项目（按年度查看）</option>' +
+      names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    sel.value = names.indexOf(curP) >= 0 ? curP : '';
+    renderProjectSummary();
+  }
+
+  document.getElementById('summary-year-filter').addEventListener('change', renderProjectSummaryOptions);
+  document.getElementById('summary-project').addEventListener('change', renderProjectSummary);
+
+  function renderProjectSummary() {
+    const year = document.getElementById('summary-year-filter').value;
+    const name = document.getElementById('summary-project').value;
+    const wrap = document.getElementById('project-summary-detail');
+    if (name) { renderProjectDetail(name, wrap); return; }
+    renderYearProjectsSummary(year, wrap);
+  }
+
+  function renderYearProjectsSummary(year, wrap) {
+    if (!data.contracts.length) {
+      wrap.innerHTML = '<div class="empty">请先导入合同台账</div>';
+      return;
+    }
+    let contracts = data.contracts.filter(c => c && c.projectName);
+    if (year) contracts = contracts.filter(c => c.year === year);
+    if (!contracts.length) {
+      wrap.innerHTML = `<div class="empty">${year ? escapeHtml(year) + ' 年暂无签约项目' : '暂无合同数据'}</div>`;
+      return;
+    }
+
+    const allPayments = data.payments || [];
+    const payOf = c => allPayments
+      .filter(p => p.contractId === c.id)
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+    const totalContract = contracts.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+    const totalPaid = contracts.reduce((s, c) => s + payOf(c).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+    const totalInvoiced = contracts.reduce((s, c) => s + (data.invoices || [])
+      .filter(iv => iv.contractId === c.id)
+      .reduce((ss, iv) => ss + (Number(iv.amount) || 0), 0), 0);
+    const payCount = contracts.reduce((s, c) => s + payOf(c).length, 0);
+
+    let html = `
+      <div class="stats">
+        <div class="stat-box"><div class="label">${year ? escapeHtml(year) + ' 年' : ''}签约项目数</div><div class="value">${contracts.length}</div></div>
+        <div class="stat-box"><div class="label">合同总额(元)</div><div class="value">${fmtMoney(totalContract)}</div></div>
+        <div class="stat-box"><div class="label">已到账合计(元)</div><div class="value green">${fmtMoney(totalPaid)}</div></div>
+        <div class="stat-box"><div class="label">剩余金额(元)</div><div class="value ${totalContract - totalPaid < 0 ? 'red' : ''}">${fmtMoney(totalContract - totalPaid)}</div></div>
+        <div class="stat-box"><div class="label">已开票合计(元)</div><div class="value" style="color:#8e44ad;">${fmtMoney(totalInvoiced)}</div></div>
+        <div class="stat-box"><div class="label">到账笔数</div><div class="value">${payCount}</div></div>
+      </div>`;
+
+    const byYear = new Map();
+    contracts.forEach(c => {
+      const y = c.year || '未填年度';
+      if (!byYear.has(y)) byYear.set(y, []);
+      byYear.get(y).push(c);
+    });
+    const yearKeys = [...byYear.keys()].sort((a, b) => String(b).localeCompare(String(a)));
+
+    yearKeys.forEach(y => {
+      const list = byYear.get(y).slice().sort((a, b) => (a.projectName || '').localeCompare(b.projectName || '', 'zh-CN'));
+      const payMap = new Map();
+      list.forEach(c => payMap.set(c.id, payOf(c)));
+      const maxN = Math.max(1, ...list.map(c => payMap.get(c.id).length));
+
+      const sumContract = list.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+      const sumPaid = list.reduce((s, c) => s + payMap.get(c.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+      const sumCount = list.reduce((s, c) => s + payMap.get(c.id).length, 0);
+
+      html += `
+        <div class="summary-detail">
+          <div class="head">${y === '未填年度' ? '未填年度' : escapeHtml(String(y)) + ' 年'}签订合同（${list.length} 个项目 · 到账 ${sumCount} 笔）</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th rowspan="2">序号</th>
+                  <th rowspan="2">项目名称</th>
+                  <th rowspan="2">建设单位</th>
+                  <th rowspan="2">合同金额(元)</th>
+                  <th colspan="${maxN}">历次到账</th>
+                  <th rowspan="2">到账合计(元)</th>
+                  <th rowspan="2">剩余(元)</th>
+                  <th rowspan="2">状态</th>
+                </tr>
+                <tr>${Array.from({ length: maxN }, (_, i) => `<th>第${i + 1}次</th>`).join('')}</tr>
+              </thead>
+              <tbody>
+                ${list.map((c, idx) => {
+                  const ps = payMap.get(c.id);
+                  const amount = Number(c.amount) || 0;
+                  const sum = ps.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+                  const remain = amount - sum;
+                  let status = '<span class="tag none">未到账</span>';
+                  if (amount > 0 && sum > amount + 0.01) status = '<span class="tag over">超额</span>';
+                  else if (amount > 0 && sum >= amount - 0.01) status = '<span class="tag full">已结清</span>';
+                  else if (sum > 0) status = '<span class="tag partial">部分到账</span>';
+                  let cells = '';
+                  for (let i = 0; i < maxN; i++) {
+                    cells += ps[i]
+                      ? `<td style="white-space:nowrap;">${escapeHtml(ps[i].date || '')}<br><span style="color:#27ae60;">${fmtMoney(ps[i].amount)}</span></td>`
+                      : '<td style="color:#ccc;">-</td>';
+                  }
+                  return `<tr>
+                    <td>${idx + 1}</td>
+                    <td>${escapeHtml(c.projectName)}</td>
+                    <td>${escapeHtml(c.builder || '-')}</td>
+                    <td style="text-align:right;">${fmtMoney(amount)}</td>
+                    ${cells}
+                    <td style="text-align:right; color:#27ae60; font-weight:600;">${fmtMoney(sum)}</td>
+                    <td style="text-align:right; ${remain < 0 ? 'color:#e74c3c;' : ''}">${fmtMoney(remain)}</td>
+                    <td>${status}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr style="font-weight:600; background:#f0f7ff;">
+                  <td colspan="4">合计</td>
+                  ${'<td></td>'.repeat(maxN)}
+                  <td style="text-align:right; color:#27ae60;">${fmtMoney(sumPaid)}</td>
+                  <td style="text-align:right;">${fmtMoney(sumContract - sumPaid)}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>`;
+    });
+
+    wrap.innerHTML = html;
+  }
+
+  function renderProjectDetail(name, wrap) {
+    const contracts = data.contracts.filter(c => c.projectName === name);
+    const payments = data.payments.filter(p => p.projectName === name).sort((a, b) => a.date.localeCompare(b.date));
+    const invoices = (data.invoices || []).filter(iv => iv.projectName === name).sort((a, b) => a.date.localeCompare(b.date));
+    const totalContract = contracts.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+    const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const totalInvoiced = invoices.reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+    const totalInvPaid = invoices.reduce((s, iv) => {
+      const linked = data.payments.filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0);
+      return s + linked;
+    }, 0);
+    const remaining = totalContract - totalPaid;
+    const pct = totalContract > 0 ? Math.min(100, (totalPaid / totalContract) * 100) : 0;
+
+    wrap.innerHTML = `
+      <div class="stats">
+        <div class="stat-box"><div class="label">合同总额(元)</div><div class="value">${fmtMoney(totalContract)}</div></div>
+        <div class="stat-box"><div class="label">已到账合计(元)</div><div class="value green">${fmtMoney(totalPaid)}</div></div>
+        <div class="stat-box"><div class="label">剩余金额(元)</div><div class="value ${remaining < 0 ? 'red' : ''}">${fmtMoney(remaining)}</div></div>
+        <div class="stat-box"><div class="label">到账进度</div><div class="value">${pct.toFixed(1)}%</div><div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div></div>
+        <div class="stat-box"><div class="label">到账次数</div><div class="value">${payments.length}</div></div>
+        <div class="stat-box"><div class="label">已开票合计(元)</div><div class="value" style="color:#8e44ad;">${fmtMoney(totalInvoiced)}</div></div>
+        <div class="stat-box"><div class="label">开票已到账(元)</div><div class="value green">${fmtMoney(totalInvPaid)}</div></div>
+        <div class="stat-box"><div class="label">开票未到账(元)</div><div class="value ${totalInvoiced - totalInvPaid > 0 ? 'red' : ''}">${fmtMoney(totalInvoiced - totalInvPaid)}</div></div>
+      </div>
+      <div class="summary-detail">
+        <div class="head">合同明细（共 ${contracts.length} 条）</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>年度</th><th>建设单位</th><th>合同金额(元)</th><th>到账金额(元)</th><th>剩余(元)</th></tr></thead>
+            <tbody>
+              ${contracts.map(c => {
+                const cp = payments.filter(p => p.contractId === c.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+                return `<tr>
+                  <td>${escapeHtml(c.year)}</td>
+                  <td>${escapeHtml(c.builder || '-')}</td>
+                  <td style="text-align:right;">${fmtMoney(c.amount)}</td>
+                  <td style="text-align:right;">${fmtMoney(cp)}</td>
+                  <td style="text-align:right;">${fmtMoney(c.amount - cp)}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="summary-detail">
+        <div class="head">逐次到账明细</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>序号</th><th>到账时间</th><th>到账金额(元)</th><th>累计(元)</th><th>关联开票</th><th>备注</th></tr></thead>
+            <tbody>
+              ${(() => {
+                let cum = 0;
+                return payments.map((p, i) => {
+                  cum += Number(p.amount) || 0;
+                  const iv = p.invoiceId ? data.invoices.find(x => x.id === p.invoiceId) : null;
+                  const ivText = iv ? `${iv.date} ${fmtMoney(iv.amount)}` : '<span style="color:#ccc;">-</span>';
+                  return `<tr>
+                    <td>${i + 1}</td>
+                    <td>${p.date}</td>
+                    <td style="text-align:right;">${fmtMoney(p.amount)}</td>
+                    <td style="text-align:right;">${fmtMoney(cum)}</td>
+                    <td style="white-space:nowrap; color:#8e44ad;">${ivText}</td>
+                    <td>${escapeHtml(p.note || '')}</td>
+                  </tr>`;
+                }).join('');
+              })()}
+            </tbody>
+            ${payments.length ? `<tfoot><tr><td colspan="2">合计</td><td style="text-align:right;">${fmtMoney(totalPaid)}</td><td></td><td></td><td></td></tr></tfoot>` : ''}
+          </table>
+        </div>
+        ${!payments.length ? '<div class="empty">该项目暂无到账记录</div>' : ''}
+      </div>
+      <div class="summary-detail">
+        <div class="head">开票到账对应表（共 ${invoices.length} 次开票）</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>序号</th><th>开票时间</th><th>开票金额(元)</th><th>对应到账次数</th><th>已到账(元)</th><th>未到账(元)</th><th>状态</th><th>各次到账明细</th></tr></thead>
+            <tbody>
+              ${invoices.map((iv, i) => {
+                const linked = data.payments.filter(p => p.invoiceId === iv.id).sort((a, b) => a.date.localeCompare(b.date));
+                const linkedSum = linked.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+                const remain = (Number(iv.amount) || 0) - linkedSum;
+                let tag = '<span class="tag none">未到账</span>';
+                if (iv.amount > 0 && linkedSum >= iv.amount) tag = '<span class="tag full">已结清</span>';
+                else if (linkedSum > 0) tag = '<span class="tag partial">部分到账</span>';
+                const detail = linked.length ? linked.map(p => `${p.date} ${fmtMoney(p.amount)}`).join('<br>') : '<span style="color:#ccc;">无</span>';
+                return `<tr>
+                  <td>${i + 1}</td>
+                  <td>${iv.date}</td>
+                  <td style="text-align:right;">${fmtMoney(iv.amount)}</td>
+                  <td style="text-align:center;">${linked.length}</td>
+                  <td style="text-align:right; color:#27ae60;">${fmtMoney(linkedSum)}</td>
+                  <td style="text-align:right; ${remain < 0 ? 'color:#e74c3c;' : ''}">${fmtMoney(remain)}</td>
+                  <td>${tag}</td>
+                  <td style="white-space:nowrap; font-size:12px;">${detail}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+            ${invoices.length ? `<tfoot><tr><td colspan="2">合计</td><td style="text-align:right;">${fmtMoney(totalInvoiced)}</td><td></td><td style="text-align:right;">${fmtMoney(totalInvPaid)}</td><td style="text-align:right;">${fmtMoney(totalInvoiced - totalInvPaid)}</td><td></td><td></td></tr></tfoot>` : ''}
+          </table>
+        </div>
+        ${!invoices.length ? '<div class="empty">该项目暂无开票记录</div>' : ''}
+      </div>
+    `;
+  }
+
+  // 年度汇总
+  function renderYearSummaryOptions() {
+    const sel = document.getElementById('summary-year');
+    const yearsSet = new Set();
+    data.contracts.forEach(c => c.year && yearsSet.add(c.year));
+    data.payments.forEach(p => p.date && yearsSet.add(p.date.substring(0, 4)));
+    (data.invoices || []).forEach(iv => iv.date && yearsSet.add(iv.date.substring(0, 4)));
+    const years = [...yearsSet].sort().reverse();
+    if (!years.length) {
+      sel.innerHTML = '<option value="">暂无数据</option>';
+      document.getElementById('year-stats').innerHTML = '';
+      document.getElementById('year-summary-table').innerHTML = '<div class="empty">请先导入合同台账</div>';
+      return;
+    }
+    sel.innerHTML = years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 年</option>`).join('');
+    renderYearSummary();
+  }
+
+  document.getElementById('summary-year').addEventListener('change', renderYearSummary);
+
+  let ysTab = 'pay';
+  document.getElementById('ys-tab-pay').addEventListener('click', () => {
+    ysTab = 'pay';
+    document.getElementById('ys-tab-pay').style.background = '#1e3c72';
+    document.getElementById('ys-tab-pay').style.color = 'white';
+    document.getElementById('ys-tab-inv').style.background = '#f0f0f0';
+    document.getElementById('ys-tab-inv').style.color = '';
+    renderYearSummary();
+  });
+  document.getElementById('ys-tab-inv').addEventListener('click', () => {
+    ysTab = 'inv';
+    document.getElementById('ys-tab-inv').style.background = '#1e3c72';
+    document.getElementById('ys-tab-inv').style.color = 'white';
+    document.getElementById('ys-tab-pay').style.background = '#f0f0f0';
+    document.getElementById('ys-tab-pay').style.color = '';
+    renderYearSummary();
+  });
+
+  function renderYearSummary() {
+    const year = document.getElementById('summary-year').value;
+    const statsWrap = document.getElementById('year-stats');
+    const tableWrap = document.getElementById('year-summary-table');
+    if (!year) { statsWrap.innerHTML = ''; tableWrap.innerHTML = ''; return; }
+    if (ysTab === 'pay') {
+      renderYearSummaryPayments(year, statsWrap, tableWrap);
+    } else {
+      renderYearSummaryInvoices(year, statsWrap, tableWrap);
+    }
+  }
+
+  function renderYearSummaryPayments(year, statsWrap, tableWrap) {
+    const payments = (data.payments || []).filter(p => p && p.date && p.date.substring(0, 4) === year);
+    const byProject = new Map();
+    payments.forEach(p => {
+      const key = p.contractId || p.projectName;
+      if (!byProject.has(key)) {
+        const c = p.contractId ? data.contracts.find(x => x.id === p.contractId) : null;
+        byProject.set(key, { contract: c, projectName: p.projectName, payments: [] });
+      }
+      byProject.get(key).payments.push(p);
+    });
+    const groups = [...byProject.values()].sort((a, b) => {
+      const da = (a.payments[0] && a.payments[0].date) || '9999';
+      const db = (b.payments[0] && b.payments[0].date) || '9999';
+      return da.localeCompare(db);
+    });
+    const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const totalContract = groups.reduce((s, g) => s + (g.contract ? Number(g.contract.amount) || 0 : 0), 0);
+
+    statsWrap.innerHTML = `
+      <div class="stat-box"><div class="label">到账项目数</div><div class="value">${groups.length}</div></div>
+      <div class="stat-box"><div class="label">涉及合同总额(元)</div><div class="value">${fmtMoney(totalContract)}</div></div>
+      <div class="stat-box"><div class="label">${escapeHtml(year)}年到账合计(元)</div><div class="value green">${fmtMoney(totalPaid)}</div></div>
+      <div class="stat-box"><div class="label">到账笔数</div><div class="value">${payments.length}</div></div>
+    `;
+
+    if (!groups.length) {
+      tableWrap.innerHTML = `<div class="empty">${escapeHtml(year)}年暂无到账记录</div>`;
+      return;
+    }
+
+    const maxN = Math.max(...groups.map(g => g.payments.length), 1);
+    tableWrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">序号</th><th rowspan="2">项目年度</th><th rowspan="2">项目名称</th><th rowspan="2">建设单位</th><th rowspan="2">合同金额(元)</th>
+            <th colspan="${maxN}">逐次到账</th>
+            <th rowspan="2">${escapeHtml(year)}年到账合计(元)</th><th rowspan="2">状态</th>
+          </tr>
+          <tr>${Array.from({length:maxN},(_,i)=>`<th>第${i+1}次</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${groups.map((g, idx) => {
+            const c = g.contract;
+            const ps = g.payments.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const sum = ps.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const contractAmount = c ? (Number(c.amount) || 0) : 0;
+            const allPaid = c ? (data.payments || []).filter(p => p.contractId === c.id).reduce((s, p) => s + (Number(p.amount) || 0), 0) : sum;
+            const isPast = c && c.year !== year;
+            let cells = '';
+            for (let i = 0; i < maxN; i++) {
+              cells += ps[i]
+                ? `<td style="white-space:nowrap;">${ps[i].date}<br><span style="color:#27ae60;">${fmtMoney(ps[i].amount)}</span></td>`
+                : '<td style="color:#ccc;">-</td>';
+            }
+            let status = '<span class="tag none">未结清</span>';
+            if (contractAmount > 0 && allPaid >= contractAmount) status = '<span class="tag full">已结清</span>';
+            else if (allPaid > 0) status = '<span class="tag partial">部分到账</span>';
+            const yearLabel = isPast ? `<span style="color:#e67e22;">${escapeHtml(c.year)}(往年)</span>` : escapeHtml(c ? c.year : year);
+            return `<tr>
+              <td>${idx + 1}</td><td>${yearLabel}</td><td>${escapeHtml(g.projectName)}</td><td>${escapeHtml(c ? (c.builder || '-') : '-')}</td>
+              <td style="text-align:right;">${fmtMoney(contractAmount)}</td>${cells}
+              <td style="text-align:right; color:#27ae60; font-weight:600;">${fmtMoney(sum)}</td><td>${status}</td>
+            </tr>`;
+          }).join('')}
+          <tr style="font-weight:600; background:#f0f7ff;">
+            <td colspan="5">合计</td>${'<td></td>'.repeat(maxN)}
+            <td style="text-align:right; color:#27ae60;">${fmtMoney(totalPaid)}</td><td></td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderYearSummaryInvoices(year, statsWrap, tableWrap) {
+    const invoices = (data.invoices || []).filter(iv => iv && iv.date && iv.date.substring(0, 4) === year);
+    const byProject = new Map();
+    invoices.forEach(iv => {
+      const key = iv.contractId || iv.projectName;
+      if (!byProject.has(key)) {
+        const c = iv.contractId ? data.contracts.find(x => x.id === iv.contractId) : null;
+        byProject.set(key, { contract: c, projectName: iv.projectName, invoices: [] });
+      }
+      byProject.get(key).invoices.push(iv);
+    });
+    const groups = [...byProject.values()].sort((a, b) => {
+      const da = (a.invoices[0] && a.invoices[0].date) || '9999';
+      const db = (b.invoices[0] && b.invoices[0].date) || '9999';
+      return da.localeCompare(db);
+    });
+    const totalInv = invoices.reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+    const totalContract = groups.reduce((s, g) => s + (g.contract ? Number(g.contract.amount) || 0 : 0), 0);
+    const totalLinked = invoices.reduce((s, iv) => s + (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+    const totalRemain = totalInv - totalLinked;
+
+    statsWrap.innerHTML = `
+      <div class="stat-box"><div class="label">开票项目数</div><div class="value">${groups.length}</div></div>
+      <div class="stat-box"><div class="label">涉及合同总额(元)</div><div class="value">${fmtMoney(totalContract)}</div></div>
+      <div class="stat-box"><div class="label">${escapeHtml(year)}年开票合计(元)</div><div class="value">${fmtMoney(totalInv)}</div></div>
+      <div class="stat-box"><div class="label">已到账合计(元)</div><div class="value green">${fmtMoney(totalLinked)}</div></div>
+      <div class="stat-box"><div class="label">未到账合计(元)</div><div class="value">${fmtMoney(totalRemain)}</div></div>
+    `;
+
+    if (!groups.length) {
+      tableWrap.innerHTML = `<div class="empty">${escapeHtml(year)}年暂无开票记录</div>`;
+      return;
+    }
+
+    const maxN = Math.max(...groups.map(g => g.invoices.length), 1);
+    tableWrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">序号</th><th rowspan="2">项目年度</th><th rowspan="2">项目名称</th><th rowspan="2">建设单位</th><th rowspan="2">合同金额(元)</th>
+            <th colspan="${maxN}">逐次开票</th>
+            <th rowspan="2">${escapeHtml(year)}年开票合计(元)</th><th rowspan="2">已到账(元)</th><th rowspan="2">未到账(元)</th><th rowspan="2">状态</th>
+          </tr>
+          <tr>${Array.from({length:maxN},(_,i)=>`<th>第${i+1}次</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${groups.map((g, idx) => {
+            const c = g.contract;
+            const ivs = g.invoices.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const sum = ivs.reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+            const contractAmount = c ? (Number(c.amount) || 0) : 0;
+            const linked = ivs.reduce((s, iv) => s + (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+            const remain = sum - linked;
+            const isPast = c && c.year !== year;
+            let cells = '';
+            for (let i = 0; i < maxN; i++) {
+              cells += ivs[i]
+                ? `<td style="white-space:nowrap;">${ivs[i].date}<br><span style="color:#8e44ad;">${fmtMoney(ivs[i].amount)}</span></td>`
+                : '<td style="color:#ccc;">-</td>';
+            }
+            let status = '<span class="tag none">未到账</span>';
+            if (sum > 0 && linked >= sum) status = '<span class="tag full">已结清</span>';
+            else if (linked > 0) status = '<span class="tag partial">部分到账</span>';
+            const yearLabel = isPast ? `<span style="color:#e67e22;">${escapeHtml(c.year)}(往年)</span>` : escapeHtml(c ? c.year : year);
+            return `<tr>
+              <td>${idx + 1}</td><td>${yearLabel}</td><td>${escapeHtml(g.projectName)}</td><td>${escapeHtml(c ? (c.builder || '-') : '-')}</td>
+              <td style="text-align:right;">${fmtMoney(contractAmount)}</td>${cells}
+              <td style="text-align:right; color:#8e44ad; font-weight:600;">${fmtMoney(sum)}</td>
+              <td style="text-align:right; color:#27ae60;">${fmtMoney(linked)}</td>
+              <td style="text-align:right; ${remain < 0 ? 'color:#e74c3c;' : ''}">${fmtMoney(remain)}</td><td>${status}</td>
+            </tr>`;
+          }).join('')}
+          <tr style="font-weight:600; background:#f0f7ff;">
+            <td colspan="5">合计</td>${'<td></td>'.repeat(maxN)}
+            <td style="text-align:right; color:#8e44ad;">${fmtMoney(totalInv)}</td>
+            <td style="text-align:right; color:#27ae60;">${fmtMoney(totalLinked)}</td>
+            <td style="text-align:right;">${fmtMoney(totalRemain)}</td><td></td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  }
+
+  // 合同台账
+  function renderContractsTable() {
+    const fy = document.getElementById('filter-year');
+    const years = [...new Set(data.contracts.map(c => c.year))].sort().reverse();
+    const cur = fy.value;
+    fy.innerHTML = '<option value="">全部年度</option>' + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+    fy.value = cur;
+
+    const year = fy.value;
+    const kw = document.getElementById('search-keyword').value.trim().toLowerCase();
+    let list = data.contracts;
+    if (year) list = list.filter(c => c.year === year);
+    if (kw) list = list.filter(c => (c.projectName || '').toLowerCase().includes(kw) || (c.builder || '').toLowerCase().includes(kw));
+    list = list.sort((a, b) => b.year.localeCompare(a.year) || a.projectName.localeCompare(b.projectName));
+
+    const wrap = document.getElementById('contracts-table');
+    const statsWrap = document.getElementById('contracts-stats');
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty">暂无合同数据</div>';
+      if (statsWrap) statsWrap.innerHTML = '';
+      return;
+    }
+
+    if (statsWrap) {
+      const totalAmount = list.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+      const totalPaid = list.reduce((s, c) => s + (data.payments || []).filter(p => p.contractId === c.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+      const scopeLabel = year ? `${year} 年度` : '全部年度';
+      statsWrap.innerHTML = `
+        <div class="stat-box"><div class="label">${scopeLabel}合同数量</div><div class="value">${list.length}</div></div>
+        <div class="stat-box"><div class="label">合同总金额(元)</div><div class="value">${fmtMoney(totalAmount)}</div></div>
+        <div class="stat-box"><div class="label">已到账(元)</div><div class="value green">${fmtMoney(totalPaid)}</div></div>
+        <div class="stat-box"><div class="label">剩余(元)</div><div class="value">${fmtMoney(totalAmount - totalPaid)}</div></div>
+      `;
+    }
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr><th>年度</th><th>项目名称</th><th>建设单位</th><th>合同金额(元)</th><th>已开票(元)</th><th>已到账(元)</th><th>剩余(元)</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          ${list.map(c => {
+            const cp = data.payments.filter(p => p.contractId === c.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const ci = (data.invoices || []).filter(iv => iv.contractId === c.id).reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+            const remain = (Number(c.amount) || 0) - cp;
+            let status = '<span class="tag none">未到账</span>';
+            if (c.amount > 0 && cp >= c.amount) status = '<span class="tag full">已结清</span>';
+            else if (cp > 0) status = '<span class="tag partial">部分到账</span>';
+            if (c.amount > 0 && cp > c.amount) status = '<span class="tag over">超额</span>';
+            return `<tr>
+              <td class="editable" onclick="editCellContract('${c.id}', this, 'year')">${escapeHtml(c.year)}</td>
+              <td class="editable" onclick="editCellContract('${c.id}', this, 'projectName')">${escapeHtml(c.projectName)}</td>
+              <td class="editable" onclick="editCellContract('${c.id}', this, 'builder')">${escapeHtml(c.builder || '-')}</td>
+              <td class="editable" style="text-align:right;" onclick="editCellContract('${c.id}', this, 'amount')">${fmtMoney(c.amount)}</td>
+              <td style="text-align:right; color:#8e44ad;">${fmtMoney(ci)}</td>
+              <td style="text-align:right; color:#27ae60;">${fmtMoney(cp)}</td>
+              <td style="text-align:right; ${remain < 0 ? 'color:#e74c3c;' : ''}">${fmtMoney(remain)}</td>
+              <td>${status}</td>
+              <td class="inline-actions"><button class="btn red small" onclick="deleteContract('${c.id}')">删除</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  document.getElementById('filter-year').addEventListener('change', renderContractsTable);
+  document.getElementById('search-keyword').addEventListener('input', renderContractsTable);
+  document.getElementById('clear-search').addEventListener('click', () => {
+    document.getElementById('search-keyword').value = '';
+    document.getElementById('filter-year').value = '';
+    renderContractsTable();
+  });
+
+  window.editCellContract = function(id, td, field) {
+    const c = data.contracts.find(x => x.id === id);
+    if (!c) return;
+    if (td.querySelector('input')) return;
+    const oldVal = c[field];
+    const dispVal = field === 'amount' ? String(oldVal) : (oldVal || '');
+    makeEditable(td, dispVal, (newVal) => {
+      newVal = (newVal || '').trim();
+      if (field === 'amount') {
+        const n = parseFloat(newVal.replace(/[^\d.-]/g, '')) || 0;
+        if (n === oldVal) { renderContractsTable(); return; }
+        c.amount = n;
+      } else if (field === 'year') {
+        if (newVal === oldVal) { renderContractsTable(); return; }
+        c.year = newVal;
+      } else if (field === 'projectName') {
+        if (newVal === oldVal || !newVal) { renderContractsTable(); return; }
+        c.projectName = newVal;
+        data.payments.forEach(p => { if (p.contractId === c.id) p.projectName = newVal; });
+      } else if (field === 'builder') {
+        if (newVal === oldVal) { renderContractsTable(); return; }
+        c.builder = newVal;
+      }
+      DB.save(data);
+      renderContractsTable();
+      toast('已更新', 'success');
+    }, { type: field === 'amount' ? 'number' : 'text', step: '0.01', align: field === 'amount' ? 'right' : 'left' });
+  };
+
+  window.deleteContract = function(id) {
+    confirmBox('删除此合同将同时删除其所有到账和开票记录，确认删除？', '删除确认', () => {
+      data.contracts = data.contracts.filter(x => x.id !== id);
+      data.payments = data.payments.filter(p => p.contractId !== id);
+      data.invoices = (data.invoices || []).filter(iv => iv.contractId !== id);
+      DB.save(data);
+      renderContractsTable();
+      refreshYearFilters();
+      toast('已删除', 'success');
+    });
+  };
+
+  // 导出
+  document.getElementById('export-mode').addEventListener('change', e => {
+    const mode = e.target.value;
+    document.getElementById('export-year-field').style.display = (mode === 'year' || mode === 'year-pay-detail' || mode === 'year-inv-detail') ? 'block' : 'none';
+    document.getElementById('export-project-field').style.display = mode === 'project' ? 'block' : 'none';
+    renderExportOptions();
+  });
+
+  function renderExportOptions() {
+    const yearsSet = new Set();
+    data.contracts.forEach(c => c.year && yearsSet.add(c.year));
+    (data.payments || []).forEach(p => p.date && yearsSet.add(p.date.substring(0, 4)));
+    (data.invoices || []).forEach(iv => iv.date && yearsSet.add(iv.date.substring(0, 4)));
+    const years = [...yearsSet].sort().reverse();
+    const ey = document.getElementById('export-year');
+    ey.innerHTML = years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 年</option>`).join('') || '<option value="">暂无数据</option>';
+
+    const names = [...new Set(data.contracts.map(c => c.projectName))].sort();
+    const ep = document.getElementById('export-project');
+    ep.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') || '<option value="">暂无数据</option>';
+  }
+
+  document.getElementById('do-export').addEventListener('click', () => {
+    const mode = document.getElementById('export-mode').value;
+    if (mode === 'year') {
+      const year = document.getElementById('export-year').value;
+      if (!year) { toast('请选择年度', 'error'); return; }
+      exportByYear(year);
+    } else if (mode === 'project') {
+      const name = document.getElementById('export-project').value;
+      if (!name) { toast('请选择项目', 'error'); return; }
+      exportByProject(name);
+    } else if (mode === 'year-pay-detail') {
+      const year = document.getElementById('export-year').value;
+      if (!year) { toast('请选择年度', 'error'); return; }
+      exportYearPaymentDetail(year);
+    } else if (mode === 'year-inv-detail') {
+      const year = document.getElementById('export-year').value;
+      if (!year) { toast('请选择年度', 'error'); return; }
+      exportYearInvoiceDetail(year);
+    }
+  });
+
+  // 导出函数（保留原有完整逻辑）
+  function exportYearPaymentDetail(year) {
+    const list = (data.payments || []).filter(p => p && p.date && p.date.substring(0, 4) === year);
+    if (!list.length) { toast(`${year} 年暂无到账记录`, 'error'); return; }
+    const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.projectName || '').localeCompare(b.projectName || '', 'zh-CN'));
+    const header = ['序号', '项目名称', '合同年度', '建设单位', '到账时间', '到账金额(元)', '关联开票时间', '关联开票金额(元)', '备注'];
+    let seq = 0;
+    const rows = sorted.map(p => {
+      seq++;
+      const c = p.contractId ? data.contracts.find(x => x.id === p.contractId) : null;
+      const iv = p.invoiceId ? (data.invoices || []).find(x => x.id === p.invoiceId) : null;
+      return [
+        seq, p.projectName, c ? c.year : '', c ? (c.builder || '') : '',
+        p.date, Number(p.amount) || 0,
+        iv ? iv.date : '', iv ? Number(iv.amount) || 0 : '',
+        p.note || ''
+      ];
+    });
+    const total = sorted.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    rows.push([]);
+    rows.push(['合计', '', '', '', '', total, '', '', '']);
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+    ws['!cols'] = [{wch:6},{wch:30},{wch:10},{wch:20},{wch:14},{wch:16},{wch:14},{wch:16},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, ws, `${year}年到账明细`);
+    XLSX.writeFile(wb, `到账明细_${year}年.xlsx`);
+    toast(`已导出 ${year} 年到账明细`, 'success');
+  }
+
+  function exportYearInvoiceDetail(year) {
+    const list = (data.invoices || []).filter(iv => iv && iv.date && iv.date.substring(0, 4) === year);
+    if (!list.length) { toast(`${year} 年暂无开票记录`, 'error'); return; }
+    const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.projectName || '').localeCompare(b.projectName || '', 'zh-CN'));
+    const header = ['序号', '项目名称', '合同年度', '建设单位', '开票时间', '开票金额(元)', '已到账(元)', '未到账(元)', '状态', '备注'];
+    let seq = 0;
+    const rows = sorted.map(iv => {
+      seq++;
+      const c = iv.contractId ? data.contracts.find(x => x.id === iv.contractId) : null;
+      const linked = (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const remain = (Number(iv.amount) || 0) - linked;
+      let st = '未到账';
+      if (iv.amount > 0 && linked >= iv.amount) st = '已结清';
+      else if (linked > 0) st = '部分到账';
+      return [
+        seq, iv.projectName, c ? c.year : '', c ? (c.builder || '') : '',
+        iv.date, Number(iv.amount) || 0,
+        linked, remain, st, iv.note || ''
+      ];
+    });
+    const total = sorted.reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+    const totalLinked = sorted.reduce((s, iv) => s + (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+    rows.push([]);
+    rows.push(['合计', '', '', '', '', total, totalLinked, total - totalLinked, '', '']);
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+    ws['!cols'] = [{wch:6},{wch:30},{wch:10},{wch:20},{wch:14},{wch:16},{wch:14},{wch:14},{wch:10},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, ws, `${year}年开票明细`);
+    XLSX.writeFile(wb, `开票明细_${year}年.xlsx`);
+    toast(`已导出 ${year} 年开票明细`, 'success');
+  }
+
+  function exportByYear(year) {
+    // 原有按年度导出（合同到账汇总）逻辑
+    const yearPayments = (data.payments || []).filter(p => p && p.date && p.date.substring(0, 4) === year);
+    if (!yearPayments.length) { toast(`${year} 年暂无到账记录，无法按年度导出`, 'error'); return; }
+    const groupMap = new Map();
+    yearPayments.forEach(p => {
+      let c = p.contractId ? data.contracts.find(x => x.id === p.contractId) : null;
+      let key;
+      if (c) { key = 'c:' + c.id; }
+      else {
+        const cs = data.contracts.filter(x => x.projectName === p.projectName)
+          .sort((a, b) => String(b.year || '').localeCompare(String(a.year || '')));
+        c = cs[0] || null;
+        key = c ? ('c:' + c.id) : ('n:' + p.projectName);
+      }
+      if (!groupMap.has(key)) groupMap.set(key, { contract: c, projectName: p.projectName, payments: [] });
+      groupMap.get(key).payments.push(p);
+    });
+    const groups = [...groupMap.values()];
+    groups.forEach(g => g.payments.sort((a, b) => (a.date || '').localeCompare(b.date || '')));
+    groups.sort((a, b) => {
+      const ya = a.contract ? String(a.contract.year || '') : '9999';
+      const yb = b.contract ? String(b.contract.year || '') : '9999';
+      return ya.localeCompare(yb) || String(a.projectName).localeCompare(String(b.projectName), 'zh-CN');
+    });
+
+    const maxN = Math.max(...groups.map(g => g.payments.length), 1);
+    const header1 = ['序号', '项目年度', '项目名称', '建设单位', '合同金额(元)'];
+    for (let i = 1; i <= maxN; i++) { header1.push(`第${i}次到账时间`, `第${i}次到账金额(元)`); }
+    header1.push('本年度到账合计(元)', '累计到账(元)', '剩余(元)', '状态');
+
+    const rows = groups.map((g, idx) => {
+      const c = g.contract;
+      const contractAmount = c ? Number(c.amount) || 0 : 0;
+      const yearSum = g.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const allPaid = c ? (data.payments || []).filter(p => p.contractId === c.id).reduce((s, p) => s + (Number(p.amount) || 0), 0) : yearSum;
+      const remain = contractAmount - allPaid;
+      let status = '未结清';
+      if (contractAmount > 0 && allPaid >= contractAmount) status = '已结清';
+      else if (allPaid > 0) status = '部分到账';
+      const row = [idx + 1, c ? (c.year || '') : '', g.projectName, c ? (c.builder || '') : '', contractAmount];
+      for (let i = 0; i < maxN; i++) {
+        if (g.payments[i]) {
+          row.push(g.payments[i].date || '', Number(g.payments[i].amount) || 0);
+        } else {
+          row.push('', '');
+        }
+      }
+      row.push(yearSum, allPaid, remain, status);
+      return row;
+    });
+
+    const totalYear = yearPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const totalContract = groups.reduce((s, g) => s + (g.contract ? Number(g.contract.amount) || 0 : 0), 0);
+    const totalAllPaid = groups.reduce((s, g) => {
+      const c = g.contract;
+      return s + (c ? (data.payments || []).filter(p => p.contractId === c.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0) : g.payments.reduce((ss, p) => ss + (Number(p.amount) || 0), 0));
+    }, 0);
+
+    const footer = ['合计', '', '', '', totalContract];
+    for (let i = 0; i < maxN; i++) footer.push('', '');
+    footer.push(totalYear, totalAllPaid, totalContract - totalAllPaid, '');
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([header1, ...rows, [], footer]);
+    ws['!cols'] = [
+      {wch:6},{wch:10},{wch:30},{wch:20},{wch:16},
+      ...Array.from({length: maxN * 2}, (_, i) => ({wch: i % 2 === 0 ? 14 : 16})),
+      {wch:16},{wch:16},{wch:16},{wch:10}
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, `${year}年合同到账汇总`);
+    XLSX.writeFile(wb, `合同到账汇总_${year}年.xlsx`);
+    toast(`已导出 ${year} 年合同到账汇总`, 'success');
+  }
+
+  function exportByProject(name) {
+    const contracts = data.contracts.filter(c => c.projectName === name);
+    if (!contracts.length) { toast('该项目暂无合同数据', 'error'); return; }
+    const payments = (data.payments || []).filter(p => p.projectName === name).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const invoices = (data.invoices || []).filter(iv => iv.projectName === name).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const totalContract = contracts.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+    const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const totalInv = invoices.reduce((s, iv) => s + (Number(iv.amount) || 0), 0);
+
+    const wb = XLSX.utils.book_new();
+
+    const header1 = ['年度', '项目名称', '建设单位', '合同金额(元)'];
+    const rows1 = contracts.map(c => [c.year, c.projectName, c.builder || '', Number(c.amount) || 0]);
+    rows1.push(['合计', '', '', totalContract]);
+    const ws1 = XLSX.utils.aoa_to_sheet([header1, ...rows1]);
+    ws1['!cols'] = [{wch:10},{wch:30},{wch:20},{wch:16}];
+    XLSX.utils.book_append_sheet(wb, ws1, '合同明细');
+
+    const header2 = ['序号', '到账时间', '到账金额(元)', '关联开票时间', '关联开票金额(元)', '备注'];
+    const rows2 = payments.map((p, i) => {
+      const iv = p.invoiceId ? data.invoices.find(x => x.id === p.invoiceId) : null;
+      return [i + 1, p.date, Number(p.amount) || 0, iv ? iv.date : '', iv ? Number(iv.amount) || 0 : '', p.note || ''];
+    });
+    rows2.push(['合计', '', totalPaid, '', '', '']);
+    const ws2 = XLSX.utils.aoa_to_sheet([header2, ...rows2]);
+    ws2['!cols'] = [{wch:6},{wch:14},{wch:16},{wch:14},{wch:16},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, ws2, '到账明细');
+
+    const header3 = ['序号', '开票时间', '开票金额(元)', '已到账(元)', '未到账(元)', '备注'];
+    const rows3 = invoices.map((iv, i) => {
+      const linked = (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      return [i + 1, iv.date, Number(iv.amount) || 0, linked, (Number(iv.amount) || 0) - linked, iv.note || ''];
+    });
+    const totalLinked = invoices.reduce((s, iv) => s + (data.payments || []).filter(p => p.invoiceId === iv.id).reduce((ss, p) => ss + (Number(p.amount) || 0), 0), 0);
+    rows3.push(['合计', '', totalInv, totalLinked, totalInv - totalLinked, '']);
+    const ws3 = XLSX.utils.aoa_to_sheet([header3, ...rows3]);
+    ws3['!cols'] = [{wch:6},{wch:14},{wch:16},{wch:16},{wch:16},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, ws3, '开票明细');
+
+    XLSX.writeFile(wb, `项目汇总_${name}.xlsx`);
+    toast(`已导出项目「${name}」汇总`, 'success');
+  }
+
+  // ===== 数据管理 =====
+  document.getElementById('export-all-data').addEventListener('click', () => {
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '合同到账数据备份_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('数据备份已下载', 'success');
+  });
+
+  document.getElementById('import-all-data').addEventListener('click', () => {
+    document.getElementById('restore-input').click();
+  });
+
+  document.getElementById('restore-input').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const obj = JSON.parse(ev.target.result);
+        if (!obj || !Array.isArray(obj.contracts)) {
+          toast('JSON 格式不正确', 'error');
+          return;
+        }
+        confirmBox('确认用该备份文件覆盖当前全部数据？', '恢复确认', () => {
+          data = {
+            contracts: obj.contracts || [],
+            payments: obj.payments || [],
+            invoices: obj.invoices || []
+          };
+          DB.save(data);
+          toast('数据已恢复', 'success');
+          refreshYearFilters();
+          renderRecentPayments();
+          renderRecentInvoices();
+          renderContractsTable();
+        });
+      } catch(err) {
+        toast('JSON 解析失败：' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('clear-data').addEventListener('click', () => {
+    confirmBox('确认清空全部数据？此操作不可恢复！', '清空确认', () => {
+      data = { contracts: [], payments: [], invoices: [] };
+      DB.clear();
+      toast('全部数据已清空', 'success');
+      refreshYearFilters();
+      renderRecentPayments();
+      renderRecentInvoices();
+      renderContractsTable();
+      renderProjectSummaryOptions();
+      renderYearSummaryOptions();
+      renderExportOptions();
+    });
+  });
+
+  // 初始化
+  refreshProjectList();
+  refreshContractProjectList();
+  refreshYearFilters();
+  renderRecentPayments();
+  renderRecentInvoices();
+  renderContractsTable();
+  renderProjectSummaryOptions();
+  renderYearSummaryOptions();
+  renderExportOptions();
+}
+</script>
+</body>
+</html>
